@@ -12,10 +12,18 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'docs'; IMG=OUT/'images';IMG.mkdir(exist_ok=True)
 REF=OUT/'sources/Титульный лист и содержание.docx'
 doc=Document(REF)
+# Freeze cover paragraph rhythm before changing the body Normal style.
+for cover_p in doc.element.body.xpath('.//w:p'):
+ from docx.text.paragraph import Paragraph
+ cp=Paragraph(cover_p,doc)
+ cp.paragraph_format.line_spacing=1
+ cp.paragraph_format.first_line_indent=Mm(0)
+ cp.paragraph_format.alignment=WD_ALIGN_PARAGRAPH.CENTER
 style=doc.styles['Normal'];style.font.name='Times New Roman';style.font.size=Pt(14)
 pf=style.paragraph_format;pf.line_spacing=1.5;pf.space_before=Pt(0);pf.space_after=Pt(0);pf.first_line_indent=Mm(12.5);pf.alignment=WD_ALIGN_PARAGRAPH.JUSTIFY
 for name,size in [('Heading 1',16),('Heading 2',14)]:
- s=doc.styles[name] if name in doc.styles else doc.styles.add_style(name,1);s.font.name='Times New Roman';s.font.size=Pt(size);s.font.bold=True;s.font.color.rgb=__import__('docx').shared.RGBColor(0,0,0)
+ s=doc.styles[name] if name in doc.styles else doc.styles.add_style(name,1);s.font.name='Times New Roman';s.font.size=Pt(size);s.font.bold=True;s.font.italic=False;s.font.color.rgb=__import__('docx').shared.RGBColor(0,0,0)
+ outline=OxmlElement('w:outlineLvl');outline.set(qn('w:val'),str(0 if name=='Heading 1' else 1));s.element.get_or_add_pPr().append(outline)
  s.paragraph_format.first_line_indent=Mm(12.5);s.paragraph_format.line_spacing=1.5;s.paragraph_format.space_before=Pt(0);s.paragraph_format.space_after=Pt(0);s.paragraph_format.keep_with_next=True
 for sec in doc.sections:
  sec.page_width=Mm(210);sec.page_height=Mm(297);sec.left_margin=Mm(30);sec.right_margin=Mm(15);sec.top_margin=Mm(20);sec.bottom_margin=Mm(20)
@@ -47,6 +55,16 @@ for p in all_paras(doc):
    p.runs[0].text=t
    for r in p.runs[1:]:r.text=''
   else:p.add_run(t)
+ for r in p.runs:r.font.highlight_color=None
+ if not p.text.strip():
+  p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0);p.paragraph_format.line_spacing=Pt(6)
+  for r in p.runs:r.font.size=Pt(6)
+for cover_table in doc.tables:
+ if len(cover_table.columns)==5:
+  cover_table.autofit=False
+  for col,width in zip(cover_table.columns,[40,20,30,30,45]):col.width=Mm(width)
+  for row in cover_table.rows:
+   for cell,width in zip(row.cells,[40,20,30,30,45]):cell.width=Mm(width)
 
 def para(text='',style=None):
  p=doc.add_paragraph(text,style);return p
@@ -56,48 +74,72 @@ def heading(text,level=1,new=False,center=False):
  b=para();b.paragraph_format.keep_with_next=True
  return p
 def table(title,headers,rows):
- para(title)
+ if len(rows)>16:
+  table(title,headers,rows[:16])
+  p=para('Продолжение таблицы 5');p.paragraph_format.page_break_before=True;p.paragraph_format.keep_with_next=True;para()
+  table('',headers,rows[16:]);return
+ if title:
+  match=re.match(r'(Таблица)(.*)',title)
+  para('Состав и результаты приведены в таблице '+re.search(r'\d+',title).group()+'.')
+  p=para();p.paragraph_format.first_line_indent=Mm(0);p.paragraph_format.keep_with_next=True
+  run=p.add_run(match[1]);spacing=OxmlElement('w:spacing');spacing.set(qn('w:val'),'40');run._r.get_or_add_rPr().append(spacing);p.add_run(match[2])
+  p=para();p.paragraph_format.keep_with_next=True
  t=doc.add_table(rows=1, cols=len(headers));t.autofit=False
  for c,h in zip(t.rows[0].cells,headers):c.text=h
  repeat=OxmlElement('w:tblHeader');t.rows[0]._tr.get_or_add_trPr().append(repeat)
  for row in rows:
   for c,v in zip(t.add_row().cells,row):c.text=str(v)
- for row in t.rows:
+ for ri,row in enumerate(t.rows):
+  from docx.enum.table import WD_ROW_HEIGHT_RULE
+  row.height=Mm(8);row.height_rule=WD_ROW_HEIGHT_RULE.AT_LEAST
   for c in row.cells:
    for p in c.paragraphs:
     p.paragraph_format.first_line_indent=Mm(0);p.paragraph_format.line_spacing=1;p.paragraph_format.space_after=Pt(3);p.paragraph_format.space_before=Pt(3)
-    for r in p.runs:r.font.name='Times New Roman';r.font.size=Pt(12)
+    p.paragraph_format.keep_with_next=ri<len(t.rows)-1
+    for r in p.runs:r.font.name='Times New Roman';r.font.size=Pt(12);r.font.bold=ri==0
  borders=OxmlElement('w:tblBorders')
  for name in ['top','left','bottom','right','insideH','insideV']:
   edge=OxmlElement('w:'+name);edge.set(qn('w:val'),'single');edge.set(qn('w:sz'),'4');edge.set(qn('w:color'),'000000');borders.append(edge)
  t._tbl.tblPr.append(borders);para()
 def listing(title,text):
- para(title)
- p=para();p.paragraph_format.first_line_indent=Mm(0);p.paragraph_format.line_spacing=1
- r=p.add_run(text);r.font.name='Courier New';r.font.size=Pt(10)
+ para('Фрагмент реализации представлен в листинге '+re.search(r'\d+',title).group()+'.')
+ p=para(title);p.paragraph_format.keep_with_next=True
+ p=para();p.paragraph_format.first_line_indent=Mm(0);p.paragraph_format.line_spacing=1;p.alignment=WD_ALIGN_PARAGRAPH.LEFT
+ comment='-- Проверка версии и владельца' if text.startswith('UPDATE') else '<!-- Отображение вычисляемого прогресса -->' if text.startswith('<') else '# Подготовка окружения' if text.startswith('powershell') else '// Вычисление показателей' if text.startswith('public') else '// Производный ключ с индивидуальной солью'
+ r=p.add_run(comment+'\n'+text);r.font.name='Courier New';r.font.size=Pt(12)
  para()
 def figure(file,caption):
  p=para();p.paragraph_format.first_line_indent=Mm(0);p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.paragraph_format.keep_with_next=True
  p.add_run().add_picture(str(file),width=Mm(160))
  p=para(caption);p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.paragraph_format.first_line_indent=Mm(0);para()
 
-font=ImageFont.truetype('C:/Windows/Fonts/arial.ttf',24)
+font=ImageFont.truetype('C:/Windows/Fonts/arial.ttf',38)
 def diagram(name,boxes,arrows):
  im=Image.new('RGB',(1400,850),'white');d=ImageDraw.Draw(im)
  for x,y,w,h,lines in boxes:
   d.rectangle((x,y,x+w,y+h),outline='black',width=3)
-  for i,t in enumerate(lines):d.text((x+15,y+12+i*35),t,font=font,fill='black')
+  for i,t in enumerate(lines):
+   if name=='database.png' and i>1:t=t.split(' : ')[0]
+   d.text((x+15,y+12+i*44),t,font=font,fill='black')
  for x1,y1,x2,y2,label in arrows:
   d.line((x1,y1,x2,y2),fill='black',width=3);d.polygon([(x2,y2),(x2-15,y2-8),(x2-15,y2+8)],fill='black');d.text(((x1+x2)//2-40,(y1+y2)//2-35),label,font=font,fill='black')
  im.save(IMG/name)
-diagram('architecture.png',[(35,150,360,260,['WPF-клиент','Client / MainWindow','Поиск и фильтры','Формы и CSV']),(520,150,360,260,['WCF-сервер','IService / Service','Проверка прав','Бизнес-правила']),(1010,150,350,260,['SQL Server','Users','Goals','Entries']),(350,570,700,140,['Sberegatel.Contracts.dll','Goal / Entry / UserInfo / Session'])],[(395,250,520,250,'WCF'),(880,250,1010,250,'SQL')])
+diagram('architecture.png',[(35,150,360,260,['WPF-клиент','Client','MainWindow','Поиск и фильтры','Формы и CSV']),(520,150,360,260,['WCF-сервер','IService / Service','Проверка прав','Бизнес-правила']),(1010,150,350,260,['SQL Server','Users','Goals','Entries']),(350,570,700,140,['Sberegatel.Contracts.dll','Goal / Entry / UserInfo / Session'])],[(395,250,520,250,'WCF'),(880,250,1010,250,'SQL')])
 diagram('database.png',[(20,120,385,470,['Users','PK Id : int','Login : nvarchar(40)','PasswordHash : binary','Salt : binary','Role : nvarchar(20)','Blocked : bit','CreatedAt : datetime2']),(505,120,385,470,['Goals','PK Id : int','FK UserId : int','Title : nvarchar(100)','Category : nvarchar(40)','Target : decimal(14,2)','Deadline : date','Version : bigint']),(995,120,385,470,['Entries','PK Id : int','FK GoalId : int','Amount : decimal(14,2)','EntryDate : date','Note : nvarchar(200)'])],[(405,330,505,330,'1 : N'),(890,330,995,330,'1 : N')])
 diagram('wireframe.png',[(30,30,1340,110,['Название приложения                         Учетная запись / Обновить']),(30,170,1340,140,['Накоплено               Сумма целей                Достигнуто']),(30,340,1340,100,['Поиск | Категория | Статус | Сортировка | Сброс']),(30,470,1340,220,['Таблица целей','Название | Категория | Суммы | Прогресс | Срок | Статус']),(30,720,1340,100,['Создать | Изменить | Накопления | Удалить | Экспорт'])],[])
 
-heading('СОДЕРЖАНИЕ',new=False,center=True)
-p=para();field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'TOC \\o "1-2" \\h \\z \\u');p._p.append(field)
+p=para('СОДЕРЖАНИЕ');p.paragraph_format.page_break_before=True;p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.paragraph_format.first_line_indent=Mm(0);p.runs[0].bold=True;p.runs[0].font.size=Pt(16);para()
+p=para()
+tocfile=OUT/'qa/toc.json'
+if tocfile.exists():
+ from docx.enum.text import WD_TAB_ALIGNMENT,WD_TAB_LEADER
+ p._element.getparent().remove(p._element)
+ for title,page in json.loads(tocfile.read_text('utf-8')):
+  label=title.capitalize() if title.isupper() else title
+  p=para(label+'\t'+str(page));p.alignment=WD_ALIGN_PARAGRAPH.LEFT;p.paragraph_format.first_line_indent=Mm(12.5);p.paragraph_format.left_indent=Mm(5 if re.match(r'^\d+\.\d+',title) else 0);p.paragraph_format.line_spacing=1.15
+  p.paragraph_format.tab_stops.add_tab_stop(Mm(165),WD_TAB_ALIGNMENT.RIGHT,WD_TAB_LEADER.DOTS)
 heading('ПЕРЕЧЕНЬ СОКРАЩЕНИЙ И ОБОЗНАЧЕНИЙ',new=True,center=True)
-for t in ['БД — база данных','ПО — программное обеспечение','ПЗ — пояснительная записка','СУБД — система управления базами данных','CSV — текстовый формат представления табличных данных','SQL — язык структурированных запросов','WCF — Windows Communication Foundation','WPF — Windows Presentation Foundation','XAML — язык описания интерфейсов']:para(t)
+for t in ['БД — база данных','ПЗ — пояснительная записка','ПО — программное обеспечение','СУБД — система управления базами данных','','CSV — текстовый формат представления табличных данных','SQL — язык структурированных запросов','WCF — Windows Communication Foundation','WPF — Windows Presentation Foundation','XAML — язык описания интерфейсов']:para(t)
 source=(OUT/'Записка-исходный-текст.md').read_text('utf-8')
 blocks=re.split(r'(?m)^(#{1,2}) (.+)\n',source)
 testnames=[]
@@ -133,11 +175,15 @@ for i in range(1,len(blocks),3):
  if title.startswith('4.1'):
   table('Таблица 5 — Фактический протокол автоматических проверок',['№','Проверка','Результат'],[[i+1,n,'Пройдена'] for i,n in enumerate(testnames)])
  if title.startswith('4.2'):
+  para('Дополнительно выполнены 11 автоматических проверок представления WPF: гостевые данные, недоступность изменения гостю, поиск без учета регистра, пустая выборка, очистка поиска, фильтр завершенных целей, сортировка по сумме и отображение возможностей пользователя и администратора. Проверки запускаются отдельным тестовым процессом Interface.exe с реальными демонстрационными учетными записями. Протокол сохранен в tests/ui-results.txt.')
   table('Таблица 6 — Наборы функциональных сценариев',['Сценарий','Входные данные','Ожидаемый результат'],[['Поиск','Часть названия в другом регистре','Подходящие цели'],['Пустая выборка','Несуществующий фрагмент','Понятное сообщение'],['Сброс','Поиск и два фильтра','Все цели'],['Нулевая сумма','0','Отказ сохранения'],['Лишняя точность','1,001','Отказ сохранения'],['Изменение взноса','500,25 → 1000,50','Пересчет баланса'],['Конфликт версии','Устаревшая цель','Отказ с обновлением'],['Чужая цель','Id другого владельца','Отказ сервера'],['Выход','Старый токен','Повторный вход'],['Блокировка','Активный сеанс','Отказ нового запроса']])
  if title.startswith('5.1'):
   listing('Листинг 5 — Команды подготовки и проверки', 'powershell -File tools/build.ps1\nsqlcmd -S localhost -E -C -b ^\n  -i database/001_schema.sql\npowershell -File tools/seed.ps1\npowershell -File tools/test.ps1')
  if title.startswith('5.2'):
   para('На рисунке 4 показано проверенное главное окно гостевого режима.');figure(IMG/'main.jpg','Рисунок 4 — Главное окно приложения')
+  if (IMG/'demo.png').exists():
+   para('На рисунке 5 показан интерфейс пользователя с доступными действиями над собственными целями.');figure(IMG/'demo.png','Рисунок 5 — Рабочее окно пользователя')
+   para('На рисунке 6 показана административная вкладка управления учетными записями.');figure(IMG/'admin.png','Рисунок 6 — Вкладка администратора')
 
 heading('СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ',new=True,center=True)
 refs=[('СТО 1.01–2025. Работы и проекты курсовые и дипломные, отчеты технические. Правила оформления. — Архангельск : АКТ (ф) СПбГУТ, 2025','https://arcotel.ru/new_site/images/upload/studentam/metodicheskaya-literatura/Sto2025.pdf'),('Windows Presentation Foundation Overview / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview'),('Transport Security with Windows Authentication / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/transport-security-with-windows-authentication'),('Configuring parameters and parameter data types / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/configuring-parameters-and-parameter-data-types'),('Primary and foreign key constraints / Microsoft Learn','https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints'),('Local Transactions / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/local-transactions'),('Rfc2898DeriveBytes Class / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes')]
@@ -147,4 +193,5 @@ doc.save(OUT/'Сберегатель — пояснительная записк
 (OUT/'qa').mkdir(exist_ok=True)
 (OUT/'qa/artifact.md').write_text(f'''# Контракт оформления\nРеференс: {REF}\nSHA256: {hashlib.sha256(REF.read_bytes()).hexdigest()}\nТитульный лист сохранен из исходника, заменены тема, группа, автор и номер 020.\nОсновной текст дополнен согласно структуре содержания и СТО 1.01–2025.\nА4, поля 30/15/20/20 мм; Times New Roman 14; 1,5 строки; абзац 12,5 мм.\nНумерация по центру снизу; титульная страница без номера.\nРазделы с новой страницы, подразделы последовательно.\nЗадание сохраняется отдельным неизмененным файлом, вне нумерации ПЗ.\nТаблицы: Times New Roman 12, одинарный интервал, черные границы.\nКод: Courier New 10, одинарный интервал.\nПоля TOC/PAGE подлежат обновлению при проверке.\n''',encoding='utf-8')
 print('Created',OUT/'Сберегатель — пояснительная записка.docx')
+
 

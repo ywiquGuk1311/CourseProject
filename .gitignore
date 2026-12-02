@@ -6,3 +6,5 @@ build/
 *.log
 tools/dotnet-install.ps1
 docs/qa/
+output/
+*.bundle

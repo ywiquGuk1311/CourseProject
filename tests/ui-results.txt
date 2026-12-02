@@ -1,0 +1,12 @@
+PASS: Guest has three demo goals
+PASS: Guest write controls disabled
+PASS: Case-insensitive UI search
+PASS: Empty search result
+PASS: Clearing UI search
+PASS: Completed status filter
+PASS: Descending amount sort
+PASS: demo can create goals
+PASS: demo role UI
+PASS: admin can create goals
+PASS: admin role UI
+TOTAL UI PASSED: 11
