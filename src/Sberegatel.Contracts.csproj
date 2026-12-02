@@ -1,0 +1,7 @@
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<PropertyGroup><Configuration Condition="'$(Configuration)'==''">Debug</Configuration><OutputType>Library</OutputType><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion><AssemblyName>Sberegatel.Contracts</AssemblyName><OutputPath>..\build\</OutputPath><LangVersion>latest</LangVersion></PropertyGroup>
+<ItemGroup><Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.ServiceModel" />
+<Reference Include="System.Runtime.Serialization" /></ItemGroup>
+<ItemGroup><Compile Include="Contracts.cs"/></ItemGroup>
+<Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

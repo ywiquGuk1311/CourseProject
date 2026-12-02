@@ -1,0 +1,32 @@
+PASS: Guest demo
+PASS: Guest cannot write
+PASS: Short login
+PASS: Short password
+PASS: Registration never grants admin
+PASS: Duplicate normalized login
+PASS: Wrong password
+PASS: Login normalization
+PASS: New goal balance
+PASS: Isolation between users
+PASS: Cross-user goal delete
+PASS: Cross-user deposit
+PASS: Exact decimal progress
+PASS: Stale goal version rejected
+PASS: Goal completion
+PASS: Cross-user entry delete
+PASS: Negative amount
+PASS: Fractional kopecks
+PASS: Future entry date
+PASS: Goal update
+PASS: Balance after delete
+PASS: User cannot list accounts
+PASS: User cannot block accounts
+PASS: Admin lists users
+PASS: Admin cannot block self
+PASS: Blocking revokes active access
+PASS: Blocked login
+PASS: Unblock restores access
+PASS: Goal delete with cascade
+PASS: Logout invalidates token
+PASS: Live WCF server roundtrip
+TOTAL PASSED: 31

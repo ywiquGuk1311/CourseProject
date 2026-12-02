@@ -1,0 +1,8 @@
+bin/
+obj/
+build/
+.vs/
+*.user
+*.log
+tools/dotnet-install.ps1
+docs/qa/
