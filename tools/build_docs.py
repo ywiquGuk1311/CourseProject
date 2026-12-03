@@ -1,5 +1,5 @@
 from pathlib import Path
-import re, hashlib, json
+import re, hashlib, json, sys
 from copy import deepcopy
 from docx import Document
 from docx.shared import Mm, Pt
@@ -130,7 +130,7 @@ diagram('wireframe.png',[(30,30,1340,110,['Название приложения
 
 p=para('СОДЕРЖАНИЕ');p.paragraph_format.page_break_before=True;p.alignment=WD_ALIGN_PARAGRAPH.CENTER;p.paragraph_format.first_line_indent=Mm(0);p.runs[0].bold=True;p.runs[0].font.size=Pt(16);para()
 p=para()
-tocfile=OUT/'qa/toc.json'
+tocfile=OUT/'Содержание.json'
 if tocfile.exists():
  from docx.enum.text import WD_TAB_ALIGNMENT,WD_TAB_LEADER
  p._element.getparent().remove(p._element)
@@ -189,9 +189,10 @@ heading('СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ',new=Tru
 refs=json.loads((OUT/'Источники.json').read_text('utf-8'))['references']
 for i,reference in enumerate(refs,1):para(f'{i}. {reference}')
 settings=doc.settings.element;u=OxmlElement('w:updateFields');u.set(qn('w:val'),'true');settings.append(u)
-doc.save(OUT/'Сберегатель — пояснительная записка.docx')
+destination=Path(sys.argv[1]) if len(sys.argv)>1 else OUT/'Сберегатель — пояснительная записка.docx'
+doc.save(destination)
 (OUT/'qa').mkdir(exist_ok=True)
 (OUT/'qa/artifact.md').write_text(f'''# Контракт оформления\nРеференс: {REF}\nSHA256: {hashlib.sha256(REF.read_bytes()).hexdigest()}\nТитульный лист сохранен из исходника, заменены тема, группа, автор и номер 020.\nОсновной текст дополнен согласно структуре содержания и СТО 1.01–2025.\nА4, поля 30/15/20/20 мм; Times New Roman 14; 1,5 строки; абзац 12,5 мм.\nНумерация по центру снизу; титульная страница без номера.\nРазделы с новой страницы, подразделы последовательно.\nЗадание сохраняется отдельным неизмененным файлом, вне нумерации ПЗ.\nТаблицы: Times New Roman 12, одинарный интервал, черные границы.\nКод: Courier New 10, одинарный интервал.\nПоля TOC/PAGE подлежат обновлению при проверке.\n''',encoding='utf-8')
-print('Created',OUT/'Сберегатель — пояснительная записка.docx')
+print('Created',destination)
 
 

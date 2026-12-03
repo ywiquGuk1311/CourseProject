@@ -15,4 +15,5 @@ for p in doc.paragraphs:
  if not candidates:raise Exception('Heading not found: '+title)
  items.append([title,candidates[0]])
 (root/'docs/qa/toc.json').write_text(json.dumps(items,ensure_ascii=False),encoding='utf-8')
+(root/'docs/Содержание.json').write_text(json.dumps(items,ensure_ascii=False),encoding='utf-8')
 print('Pages:',len(pdf.pages),'TOC entries:',len(items))

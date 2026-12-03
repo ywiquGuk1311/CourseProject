@@ -13,5 +13,7 @@ if($LASTEXITCODE) {throw 'Server build failed'}
 & $compiler /nologo /target:winexe "/out:$out/Sberegatel.exe" "/r:$out/Sberegatel.Contracts.dll" /r:System.ServiceModel.dll /r:System.Runtime.Serialization.dll "/r:$wpf/PresentationFramework.dll" "/r:$wpf/PresentationCore.dll" "/r:$wpf/WindowsBase.dll" /r:System.Xaml.dll "$root/src/Client.cs"
 if($LASTEXITCODE) {throw 'Client build failed'}
 Copy-Item "$root/src/MainWindow.xaml" $out
+& $compiler /nologo /target:winexe "/out:$root/Сберегатель.exe" /r:System.Windows.Forms.dll "/resource:$out/Sberegatel.exe,Sberegatel.exe" "/resource:$out/Sberegatel.Server.exe,Sberegatel.Server.exe" "/resource:$out/Sberegatel.Contracts.dll,Sberegatel.Contracts.dll" "/resource:$out/MainWindow.xaml,MainWindow.xaml" "$root/src/Launcher.cs"
+if($LASTEXITCODE) {throw 'Single EXE build failed'}
 Write-Output "Built: $out"
 

@@ -3,9 +3,9 @@ from zipfile import ZipFile,ZIP_DEFLATED
 import hashlib,json
 root=Path(__file__).resolve().parents[1];out=root/'output';out.mkdir(exist_ok=True)
 build=['build/Sberegatel.exe','build/Sberegatel.Server.exe','build/Sberegatel.Contracts.dll','build/MainWindow.xaml']
-base=['Start.cmd','Start.ps1','README.md','НАЧНИ ЗДЕСЬ.txt']
+base=[name for name in ['Start.cmd','Start.ps1','README.md','НАЧНИ ЗДЕСЬ.txt','Сберегатель.exe'] if (root/name).exists()]
 with ZipFile(out/'Сберегатель — приложение.zip','w',ZIP_DEFLATED) as z:
- for name in build+base:z.write(root/name,name)
+ for name in ['Сберегатель.exe','README.md']:z.write(root/name,name)
 files=[]
 for name in ['src','database','tests','tools','docs']:
  for p in (root/name).rglob('*'):
