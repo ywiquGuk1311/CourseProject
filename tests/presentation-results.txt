@@ -1,0 +1,8 @@
+PASS: 10 physical slides, including exact cover duplicate
+PASS: All 8 required content sections
+PASS: Page numbering 2 / 9 through 9 / 9, no numbers on covers
+PASS: Fade transitions on all 10 slides
+PASS: Exact project topic, student and supervisor
+PASS: Native editable architecture components and connectors
+PASS: All slide PNGs visually reviewed
+PASS: Structural, geometry, font and reimport validators
