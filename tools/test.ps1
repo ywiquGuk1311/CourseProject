@@ -10,3 +10,7 @@ $wpf='C:/Windows/Microsoft.NET/Framework64/v4.0.30319/WPF'
 if($LASTEXITCODE){throw 'UI test compilation failed'}
 & "$root/build/Interface.exe" "$root/docs/images" | Tee-Object "$root/tests/ui-results.txt"
 if($LASTEXITCODE){throw 'UI tests failed'}
+& $csc /nologo /target:exe "/out:$root/build/Dialogs.exe" "/r:$root/build/Sberegatel.exe" "/r:$root/build/Sberegatel.Contracts.dll" "/r:$root/build/Sberegatel.Server.exe" /r:System.ServiceModel.dll /r:System.Runtime.Serialization.dll /r:System.Data.dll "/r:$wpf/PresentationFramework.dll" "/r:$wpf/PresentationCore.dll" "/r:$wpf/WindowsBase.dll" /r:System.Xaml.dll "$root/tests/Dialogs.cs"
+if($LASTEXITCODE){throw 'Dialog test compilation failed'}
+& "$root/build/Dialogs.exe" | Tee-Object "$root/tests/dialog-results.txt"
+if($LASTEXITCODE){throw 'Dialog tests failed'}

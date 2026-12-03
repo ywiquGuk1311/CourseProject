@@ -1,0 +1,15 @@
+PASS: Account dialog completed
+PASS: Registration through real controls
+PASS: Account dialog completed
+PASS: Duplicate registration stays signed out
+PASS: Account dialog completed
+PASS: Wrong password stays signed out
+PASS: Account dialog completed
+PASS: Login through real controls
+PASS: Edit dialog completed
+PASS: Goal saved through dialog
+PASS: Entries dialog completed
+PASS: Deposit saved from UI to SQL
+PASS: Entries dialog completed
+PASS: Deposit updated from UI to SQL
+TOTAL DIALOG PASSED: 14

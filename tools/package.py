@@ -9,7 +9,7 @@ with ZipFile(out/'Сберегатель — приложение.zip','w',ZIP_D
 files=[]
 for name in ['src','database','tests','tools','docs']:
  for p in (root/name).rglob('*'):
-  if p.is_file() and not any(part in ['obj','bin','qa','__pycache__'] for part in p.relative_to(root).parts) and p.name!='dotnet-install.ps1':files.append(p)
+  if p.is_file() and not any(part in ['obj','bin','qa','__pycache__'] for part in p.relative_to(root).parts) and p.name!='dotnet-install.ps1' and not p.name.startswith('~$'):files.append(p)
 for name in build+base+['Prepare.ps1','Запустить.ps1','CourseProject.sln','.gitignore']:
  p=root/name
  if p not in files:files.append(p)
