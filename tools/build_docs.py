@@ -186,8 +186,8 @@ for i in range(1,len(blocks),3):
    para('На рисунке 6 показана административная вкладка управления учетными записями.');figure(IMG/'admin.png','Рисунок 6 — Вкладка администратора')
 
 heading('СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ',new=True,center=True)
-refs=[('СТО 1.01–2025. Работы и проекты курсовые и дипломные, отчеты технические. Правила оформления. — Архангельск : АКТ (ф) СПбГУТ, 2025','https://arcotel.ru/new_site/images/upload/studentam/metodicheskaya-literatura/Sto2025.pdf'),('Windows Presentation Foundation Overview / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/desktop/wpf/overview'),('Transport Security with Windows Authentication / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/transport-security-with-windows-authentication'),('Configuring parameters and parameter data types / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/configuring-parameters-and-parameter-data-types'),('Primary and foreign key constraints / Microsoft Learn','https://learn.microsoft.com/en-us/sql/relational-databases/tables/primary-and-foreign-key-constraints'),('Local Transactions / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/framework/data/adonet/local-transactions'),('Rfc2898DeriveBytes Class / Microsoft Learn','https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.rfc2898derivebytes')]
-for i,(title,url) in enumerate(refs,1):para(f'{i}. {title}. — Текст : электронный. — URL: {url} (дата обращения: 02.12.2026).')
+refs=json.loads((OUT/'Источники.json').read_text('utf-8'))['references']
+for i,reference in enumerate(refs,1):para(f'{i}. {reference}')
 settings=doc.settings.element;u=OxmlElement('w:updateFields');u.set(qn('w:val'),'true');settings.append(u)
 doc.save(OUT/'Сберегатель — пояснительная записка.docx')
 (OUT/'qa').mkdir(exist_ok=True)
