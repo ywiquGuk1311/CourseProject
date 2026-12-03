@@ -52,7 +52,52 @@ namespace Sberegatel
         async Task Account()
         {
             if (session != null) { await Call(s => { s.Logout(Token); return true; }); session = null; await Load(); return; }
-            var p = Form(); p.Children.Add(new TextBlock { Text = "Добро пожаловать", FontSize = 24, FontWeight = FontWeights.SemiBold }); var login = Field(p, "Логин (3–40 символов)"); p.Children.Add(new TextBlock { Text = "Пароль (8–128 символов)", Margin = new Thickness(0, 12, 0, 4) }); var password = new PasswordBox { Padding = new Thickness(10), MaxLength = 128 }; p.Children.Add(password); var register = new CheckBox { Content = "Создать новую учетную запись", Margin = new Thickness(0, 14, 0, 0) }; p.Children.Add(register); var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.Firebrick, Margin = new Thickness(0, 8, 0, 0) }; p.Children.Add(error); var b = Submit(p, "Продолжить"); var d = Dialog("Вход и регистрация", p); b.Click += async (s, e) => { b.IsEnabled = false; try { var loginValue = login.Text; var passwordValue = password.Password; var createAccount = register.IsChecked == true; session = await Call(api => createAccount ? api.Register(loginValue, passwordValue) : api.Login(loginValue, passwordValue)); d.DialogResult = true; } catch (Exception ex) { error.Text = ex is FaultException ? ex.Message : ex is CommunicationException || ex is TimeoutException ? "Сервер недоступен. Проверьте его запуск." : "Не удалось выполнить вход: " + ex.Message; } finally { b.IsEnabled = true; } }; d.ShowDialog(); await Load();
+            var p = Form();
+            p.Children.Add(new TextBlock { Text = "Добро пожаловать", FontSize = 24, FontWeight = FontWeights.SemiBold });
+            var login = Field(p, "Логин (3–40 символов)");
+            p.Children.Add(new TextBlock { Text = "Пароль (8–128 символов)", Margin = new Thickness(0, 12, 0, 4) });
+            var passwordRow = new Grid();
+            passwordRow.ColumnDefinitions.Add(new ColumnDefinition());
+            passwordRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var password = new PasswordBox { Name = "MaskedPassword", Padding = new Thickness(10), MaxLength = 128 };
+            var visiblePassword = new TextBox { Name = "VisiblePassword", Padding = new Thickness(10), MaxLength = 128, Visibility = Visibility.Collapsed };
+            var togglePassword = new Button { Name = "TogglePassword", Content = "Показать", MinWidth = 100, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(8, 0, 0, 0), ToolTip = "Показать пароль" };
+            Grid.SetColumn(togglePassword, 1);
+            passwordRow.Children.Add(password); passwordRow.Children.Add(visiblePassword); passwordRow.Children.Add(togglePassword);
+            p.Children.Add(passwordRow);
+            togglePassword.Click += (s, e) =>
+            {
+                bool show = visiblePassword.Visibility != Visibility.Visible;
+                if (show) visiblePassword.Text = password.Password;
+                else { password.Password = visiblePassword.Text; visiblePassword.Clear(); }
+                password.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+                visiblePassword.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+                togglePassword.Content = show ? "Скрыть" : "Показать";
+                togglePassword.ToolTip = show ? "Скрыть пароль" : "Показать пароль";
+                if (show) { visiblePassword.Focus(); visiblePassword.CaretIndex = visiblePassword.Text.Length; }
+                else password.Focus();
+            };
+            var register = new CheckBox { Content = "Создать новую учетную запись", Margin = new Thickness(0, 14, 0, 0) };
+            p.Children.Add(register);
+            var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.Firebrick, Margin = new Thickness(0, 8, 0, 0) };
+            p.Children.Add(error);
+            var b = Submit(p, "Продолжить");
+            var d = Dialog("Вход и регистрация", p);
+            b.Click += async (s, e) =>
+            {
+                b.IsEnabled = false;
+                try
+                {
+                    var loginValue = login.Text;
+                    var passwordValue = visiblePassword.Visibility == Visibility.Visible ? visiblePassword.Text : password.Password;
+                    var createAccount = register.IsChecked == true;
+                    session = await Call(api => createAccount ? api.Register(loginValue, passwordValue) : api.Login(loginValue, passwordValue));
+                    d.DialogResult = true;
+                }
+                catch (Exception ex) { error.Text = ex is FaultException ? ex.Message : ex is CommunicationException || ex is TimeoutException ? "Сервер недоступен. Проверьте его запуск." : "Не удалось выполнить вход: " + ex.Message; }
+                finally { b.IsEnabled = true; }
+            };
+            d.ShowDialog(); await Load();
         }
         decimal ParseMoney(string s) { decimal n; if (!decimal.TryParse(s.Replace(" ", "").Replace('.', ','), NumberStyles.Number, CultureInfo.GetCultureInfo("ru-RU"), out n)) throw new FaultException("Введите сумму числом, например 1500,50."); return n; }
         async Task Edit(Goal g) { var p = Form(); var title = Field(p, "Название цели", g == null ? "" : g.Title); var cat = Field(p, "Категория", g == null ? "Личное" : g.Category); var amount = Field(p, "Нужно накопить, ₽", g == null ? "" : g.Target.ToString("0.00")); p.Children.Add(new TextBlock { Text = "Срок достижения", Margin = new Thickness(0, 12, 0, 4) }); var date = new DatePicker { SelectedDate = g == null ? DateTime.Today.AddMonths(3) : g.Deadline }; p.Children.Add(date); var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.Firebrick }; p.Children.Add(error); var b = Submit(p, "Сохранить цель"); var d = Dialog(g == null ? "Новая цель" : "Изменить цель", p); b.Click += async (s, e) => { b.IsEnabled = false; try { if (date.SelectedDate == null) throw new FaultException("Выберите срок."); var x = new Goal { Id = g == null ? 0 : g.Id, Version = g == null ? 0 : g.Version, Title = title.Text, Category = cat.Text, Target = ParseMoney(amount.Text), Deadline = date.SelectedDate.Value }; await Call(api => { api.SaveGoal(Token, x); return true; }); d.DialogResult = true; } catch (Exception ex) { error.Text = ex.Message; } finally { b.IsEnabled = true; } }; d.ShowDialog(); await Load(); }

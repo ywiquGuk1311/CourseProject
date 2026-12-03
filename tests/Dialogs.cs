@@ -1,11 +1,15 @@
 using System;
 using System.Data.SqlClient;
 using System.Linq;
+using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Sberegatel;
 
 // Exercises the real dialog click handlers on the WPF dispatcher against the live server.
@@ -17,8 +21,24 @@ class DialogTests
     static Session SessionOf(Client client) { return (Session)typeof(Client).GetField("session", Private).GetValue(client); }
     static Task Invoke(Client client, string method, params object[] args) { return (Task)typeof(Client).GetMethod(method, Private).Invoke(client, args); }
     static StackPanel Form(Window dialog) { return (StackPanel)dialog.Content; }
-    static T[] Controls<T>(Window dialog) { return Form(dialog).Children.OfType<T>().ToArray(); }
+    static IEnumerable<UIElement> Descendants(Panel panel)
+    {
+        foreach (UIElement child in panel.Children)
+        {
+            yield return child;
+            var nested = child as Panel;
+            if (nested != null) foreach (var descendant in Descendants(nested)) yield return descendant;
+        }
+    }
+    static T[] Controls<T>(Window dialog) { return Descendants(Form(dialog)).OfType<T>().ToArray(); }
     static void Click(Button button) { button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }
+    static void Shot(Window dialog, string name)
+    {
+        dialog.UpdateLayout();
+        var bitmap = new RenderTargetBitmap((int)dialog.ActualWidth, (int)dialog.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(dialog); var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name))) encoder.Save(stream);
+    }
 
     static async Task Dialog(Client client, string method, string title, Action<Window> fill, Func<Window, bool> done = null, params object[] args)
     {
@@ -44,14 +64,31 @@ class DialogTests
         Check(started && (done == null || completed), method + " dialog completed");
     }
 
-    static Task Account(Client client, string login, string password, bool register, bool expectError = false)
+    static Task Account(Client client, string login, string password, bool register, bool expectError = false, bool exerciseReveal = false)
     {
         return Dialog(client, "Account", "Вход и регистрация", d =>
         {
             Controls<TextBox>(d)[0].Text = login;
             Controls<PasswordBox>(d)[0].Password = password;
             Controls<CheckBox>(d)[0].IsChecked = register;
-            Click(Controls<Button>(d)[0]);
+            if (exerciseReveal)
+            {
+                var masked = Controls<PasswordBox>(d)[0];
+                var visible = Controls<TextBox>(d).Single(t => t.Name == "VisiblePassword");
+                var toggle = Controls<Button>(d).Single(b => b.Name == "TogglePassword");
+                Check(masked.Visibility == Visibility.Visible && visible.Visibility == Visibility.Collapsed, "Password initially masked");
+                Shot(d, "password-hidden.png");
+                Click(toggle);
+                Check(visible.Visibility == Visibility.Visible && masked.Visibility == Visibility.Collapsed && visible.Text == password, "Show entered password");
+                Shot(d, "password-visible.png");
+                visible.Text = password + "wrong";
+                Click(toggle);
+                Check(masked.Visibility == Visibility.Visible && masked.Password == password + "wrong" && visible.Text == "", "Hide preserves edits and clears visible text");
+                Click(toggle);
+                // Submit a correction while still visible. The masked field deliberately has the old value.
+                visible.Text = password;
+            }
+            Click(Controls<Button>(d).Single(b => (string)b.Content == "Продолжить"));
         }, expectError ? new Func<Window, bool>(d => Controls<TextBlock>(d).Any(t => t.Text.Length > 0 && t.Foreground == System.Windows.Media.Brushes.Firebrick)) : null);
     }
 
@@ -66,7 +103,7 @@ class DialogTests
             try
             {
                 await Task.Delay(1500);
-                await Account(client, login, "Test!12345", true);
+                await Account(client, login, "Test!12345", true, false, true);
                 Check(SessionOf(client).User.Login == login, "Registration through real controls");
                 await Invoke(client, "Account");
                 await Account(client, login, "Test!12345", true, true);

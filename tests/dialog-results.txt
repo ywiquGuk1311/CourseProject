@@ -1,3 +1,6 @@
+PASS: Password initially masked
+PASS: Show entered password
+PASS: Hide preserves edits and clears visible text
 PASS: Account dialog completed
 PASS: Registration through real controls
 PASS: Account dialog completed
@@ -12,4 +15,4 @@ PASS: Entries dialog completed
 PASS: Deposit saved from UI to SQL
 PASS: Entries dialog completed
 PASS: Deposit updated from UI to SQL
-TOTAL DIALOG PASSED: 14
+TOTAL DIALOG PASSED: 17
