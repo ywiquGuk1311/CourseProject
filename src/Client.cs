@@ -39,7 +39,10 @@ namespace Sberegatel
         {
             goals = await Call(s => s.Goals(Token)); UI<TextBlock>("Identity").Text = session == null ? "Гостевой режим" : session.User.Login + (session.User.Role == "Admin" ? " · администратор" : " · пользователь"); UI<Button>("Account").Content = session == null ? "Войти / регистрация" : "Выйти"; UI<TextBlock>("Notice").Text = session == null ? "Демонстрационные данные. Войдите, чтобы создать свои цели." : "Создавайте цели и записывайте взносы. Суммы учитываются в рублях.";
             foreach (var n in new[] { "NewGoal", "EditGoal", "DeleteGoal", "OpenEntries" }) UI<Button>(n).IsEnabled = session != null;
-            bool admin = session != null && session.User.Role == "Admin"; UI<TabItem>("AdminTab").Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
+            bool admin = session != null && session.User.Role == "Admin";
+            var adminTab = UI<TabItem>("AdminTab");
+            if (!admin && adminTab.IsSelected) ((TabControl)adminTab.Parent).SelectedIndex = 0;
+            adminTab.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
             if (admin) UI<DataGrid>("UsersGrid").ItemsSource = await Call(s => s.Users(Token)); else UI<DataGrid>("UsersGrid").ItemsSource = null;
             UI<TextBlock>("Total").Text = goals.Sum(g => g.Saved).ToString("N2") + " ₽"; UI<TextBlock>("TargetTotal").Text = goals.Sum(g => g.Target).ToString("N2") + " ₽"; UI<TextBlock>("Completed").Text = goals.Count(g => g.Saved >= g.Target) + " / " + goals.Count;
             var cat = UI<ComboBox>("Category"); var previous = cat.SelectedItem as string; cat.ItemsSource = new[] { "Все категории" }.Concat(goals.Select(g => g.Category).Distinct().OrderBy(x => x)).ToList(); cat.SelectedItem = previous; if (cat.SelectedIndex < 0) cat.SelectedIndex = 0; Filter();

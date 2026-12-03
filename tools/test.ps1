@@ -14,3 +14,7 @@ if($LASTEXITCODE){throw 'UI tests failed'}
 if($LASTEXITCODE){throw 'Dialog test compilation failed'}
 & "$root/build/Dialogs.exe" | Tee-Object "$root/tests/dialog-results.txt"
 if($LASTEXITCODE){throw 'Dialog tests failed'}
+& $csc /nologo /target:exe "/out:$root/build/LogoutView.exe" "/r:$root/build/Sberegatel.exe" "/r:$root/build/Sberegatel.Contracts.dll" /r:System.ServiceModel.dll /r:System.Runtime.Serialization.dll "/r:$wpf/PresentationFramework.dll" "/r:$wpf/PresentationCore.dll" "/r:$wpf/WindowsBase.dll" /r:System.Xaml.dll "$root/tests/LogoutView.cs"
+if($LASTEXITCODE){throw 'Logout UI test compilation failed'}
+& "$root/build/LogoutView.exe" | Tee-Object "$root/tests/logout-view-results.txt"
+if($LASTEXITCODE){throw 'Logout UI tests failed'}

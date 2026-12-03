@@ -2,3 +2,4 @@ PASS: Single EXE contains all four application resources
 PASS: Cold extraction to LocalAppData and hidden server startup
 PASS: Client window opened and responding
 PASS: 11 UI checks against automatically started server (guest, demo, admin)
+PASS: Rebuilt single EXE embeds current components, including administrator logout fix

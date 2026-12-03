@@ -1,0 +1,4 @@
+PASS: Admin tab hidden after logout
+PASS: Logout selects financial goals tab
+PASS: Guest demo goals restored after administrator logout
+TOTAL LOGOUT VIEW PASSED: 3
