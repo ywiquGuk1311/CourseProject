@@ -366,11 +366,10 @@ for i,ref in enumerate(refs,1):
  # Keep bibliographic initials and page units together; put long URLs on a new line.
  ref=re.sub(r'([А-ЯЁ]\.) ([А-ЯЁ]\.)',lambda m:m[1]+'\u00a0'+m[2],ref)
  ref=re.sub(r'(\d) с\.',lambda m:m[1]+'\u00a0с.',ref)
- ref=ref.replace('URL: ','URL:\n')
- # Separate the last record's access metadata from its long URL.
- if i==len(refs):
-  ref=ref.replace(' (дата обращения:','\n(дата обращения:')
-  ref=ref.replace(' – Режим доступа:','\n– Режим доступа:').replace(' – Текст :','\n– Текст :')
+ ref=ref.replace('зарегистрир. пользователей','зарегистрированных пользователей')
+ ref=ref.replace('Текст : электронный.','Текст\u00a0:\u00a0электронный.')
+ ref=ref.replace('КУРС : ИНФРА-М','КУРС\u00a0:\u00a0ИНФРА-М')
+ if i!=len(refs):ref=ref.replace('URL: ','URL:\n')
  p(f'{i}. {ref}')
 doc.save(OUT)
 print('Saved',OUT)
