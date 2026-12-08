@@ -13,63 +13,87 @@ ROOT=Path(__file__).resolve().parents[1]
 QA=ROOT/'docs/qa/rewrite-2026-12-07'
 REF=ROOT/'tools/templates/report-reference.docx'
 OUT=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'docs/Сберегатель — пояснительная записка.docx'
-doc=Document(REF)
-body=doc.element.body
-remove=False
+# Load the actual supplied DOTX, retaining its native style and numbering parts.
+from io import BytesIO
+from zipfile import ZipFile
+buf=BytesIO()
+with ZipFile(ROOT/'tools/templates/Template.dotx') as source, ZipFile(buf,'w') as target:
+ for name in source.namelist():
+  data=source.read(name)
+  if name=='[Content_Types].xml':data=data.replace(b'wordprocessingml.template.main+xml',b'wordprocessingml.document.main+xml')
+  target.writestr(name,data)
+buf.seek(0);doc=Document(buf);body=doc.element.body
 for el in list(body):
- if el.tag==qn('w:p') and ''.join(el.itertext()).strip().lower()=='содержание':remove=True
- if remove and el.tag!=qn('w:sectPr'):body.remove(el)
-# The heading may contain repeated XML text in itertext; use paragraph index as fallback.
-for p in list(doc.paragraphs):
- if p.text.strip().lower()=='содержание':
-  el=p._p
-  while el is not None and el.tag!=qn('w:sectPr'):
-   nxt=el.getnext();body.remove(el);el=nxt
-  break
+ if el.tag!=qn('w:sectPr'):body.remove(el)
+cover=Document(ROOT/'docs/sources/Титульный лист и содержание.docx')
+for el in cover.element.body:
+ if el.tag==qn('w:sectPr'):break
+ if el.tag==qn('w:p') and ''.join(el.xpath('.//w:t/text()')).strip()=='СОДЕРЖАНИЕ':break
+ copied=deepcopy(el)
+ for st in copied.xpath('.//w:pStyle'):
+  old=st.get(qn('w:val'));name=cover.styles[old].name
+  st.set(qn('w:val'),doc.styles[name].style_id if name in doc.styles else doc.styles['Normal'].style_id)
+ body.insert(len(body)-1,copied)
+# Cover formatting follows the original college form and STO Appendix A.
+from docx.text.paragraph import Paragraph
+for el in body.xpath('.//w:p'):
+ q=Paragraph(el,doc);q.style=doc.styles['Normal']
+ pr=q._p.get_or_add_pPr()
+ for n in list(pr):
+  if n.tag in [qn('w:numPr'),qn('w:spacing'),qn('w:ind')]:pr.remove(n)
+ q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.line_spacing=1
+ if not q.text.strip():q.paragraph_format.line_spacing=Pt(12)
+ for r in q.runs:
+  oldsize=r.font.size
+  for n in list(r._r.get_or_add_rPr()):
+   if n.tag in [qn('w:rStyle'),qn('w:highlight')]:r._r.rPr.remove(n)
+  r.font.name='Times New Roman';r.font.size=oldsize or Pt(12);r.font.italic=False;r.font.color.rgb=RGBColor(0,0,0)
+# Mark only the institution and document type as bold.
+for i,q in enumerate(doc.paragraphs):
+ for r in q.runs:r.bold=i<8 or q.text=='КУРСОВОЙ ПРОЕКТ'
+values=['РАЗРАБОТКА ТРЕКЕРА С ФИНАНСОВЫМИ','ЦЕЛЯМИ «СБЕРЕГАТЕЛЬ»','Л109. 26КП01. 020 ПЗ']
+for i,t in enumerate(doc.tables):
+ seen=set()
+ for row in t.rows:
+  for c in row.cells:
+   if c._tc in seen:continue
+   seen.add(c._tc)
+   for q in c.paragraphs:
+    text=q.text.replace('ИСПП-NN','ИСПП-31').replace('08.12.2026','').replace('09.12.2026','')
+    if text.strip()=='И.О. Фамилия':text='А.К. Сивков'
+    if q.runs:
+     q.runs[0].text=text
+     for r in q.runs[1:]:r.text=''
+    for r in q.runs:r.font.size=Pt(14 if i==2 else 20);r.bold=False;r.italic=False
+for row,text in zip(doc.tables[0].rows,values):
+ q=row.cells[0].paragraphs[0];q.runs[0].text=text
+ for r in q.runs[1:]:r.text=''
+old=doc.tables[2];t=doc.add_table(rows=4,cols=5);t.autofit=False
+old._tbl.addprevious(t._tbl);old._tbl.getparent().remove(old._tbl)
+widths=[40,28,30,30,37]
+for col,w in zip(t.columns,widths):col.width=Mm(w)
+values=[['Студент','ИСПП-31','','','А.К. Сивков'],['','(Группа)','(Подпись)','(Дата)','(И.О. Фамилия)'],['Преподаватель','','','','Ю.С. Маломан'],['','','(Подпись)','(Дата)','(И.О. Фамилия)']]
+for i,row in enumerate(t.rows):
+ for j,(c,w,text) in enumerate(zip(row.cells,widths,values[i])):
+  c.width=Mm(w);q=c.paragraphs[0];q.style='Normal';q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.line_spacing=1
+  run=q.add_run(text);run.font.name='Times New Roman';run.font.size=Pt(12 if i in [1,3] else 14);run.bold=False
+  if i in [0,2] and j>0:
+   borders=OxmlElement('w:tcBorders');edge=OxmlElement('w:bottom');edge.set(qn('w:val'),'single');edge.set(qn('w:sz'),'8');borders.append(edge);c._tc.get_or_add_tcPr().append(borders)
 for rid,rel in list(doc.part.rels.items()):
- if rel.reltype.endswith('/image'):doc.part.drop_rel(rid)
-for p in list(doc.paragraphs)+[p for t in doc.tables for row in t.rows for c in row.cells for p in c.paragraphs]:
- t=p.text
- for a,b in [('РАЗРАБОТКА ПРИЛОЖЕНИЯ ДЛЯ','РАЗРАБОТКА ТРЕКЕРА'),('ПОСТРОЕНИЯ ЛИЧНОЙ БАЗЫ ЗНАНИЙ','С ФИНАНСОВЫМИ ЦЕЛЯМИ'),('«АНДЕЗИТ»','«СБЕРЕГАТЕЛЬ»'),('005 ПЗ','020 ПЗ'),('В.В. Власов','А.К. Сивков'),('08.12.2026',''),('09.12.2026','')]:t=t.replace(a,b)
- if p.text!=t:
-  if p.runs:
-   p.runs[0].text=t
-   for r in p.runs[1:]:r.text=''
-  else:p.add_run(t)
- if not t.strip():
-  p.paragraph_format.line_spacing=Pt(5);p.paragraph_format.space_before=Pt(0);p.paragraph_format.space_after=Pt(0)
-  for r in p.runs:r.font.size=Pt(5)
- for r in p.runs:r.font.highlight_color=None
-for table in doc.tables:
- if len(table.columns)==5:
-  table.autofit=False
-  for col,w in zip(table.columns,[45,22,28,30,40]):col.width=Mm(w)
-  for row in table.rows:
-   for c,w in zip(row.cells,[45,22,28,30,40]):
-    c.width=Mm(w)
-    for q in c.paragraphs:
-     q.alignment=WD_ALIGN_PARAGRAPH.CENTER
-     for r in q.runs:r.font.size=Pt(14)
+ if rel.reltype.endswith(('/image','/header','/footer')):doc.part.drop_rel(rid)
+sec=doc.sections[0]
+for el in list(sec._sectPr):
+ if el.tag in [qn('w:headerReference'),qn('w:footerReference')]:sec._sectPr.remove(el)
+sec.different_first_page_header_footer=True
+doc.settings.odd_and_even_pages_header_footer=False
+q=sec.footer.paragraphs[0];q.alignment=WD_ALIGN_PARAGRAPH.CENTER
+field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');q._p.append(field)
 doc.core_properties.author='Сивков Александр Кириллович'
-doc.core_properties.last_modified_by='Сивков А. К.'
 doc.core_properties.title='Разработка трекера с финансовыми целями «Сберегатель»'
-doc.core_properties.subject='Курсовой проект по МДК.02.01'
-
-for name,size in [('Основной',14),('Title',16),('Heading 1',16),('Heading 2',14),('Подпись рисунка',14),('Подпись элемента',14),('Листинг',12)]:
- st=doc.styles[name];st.font.name='Courier New' if name=='Листинг' else 'Times New Roman';st.font.size=Pt(size);st.font.color.rgb=RGBColor(0,0,0)
- fonts=st.element.get_or_add_rPr().get_or_add_rFonts()
- for key in list(fonts.attrib):
-  if 'theme' in key.lower():del fonts.attrib[key]
- for key in ['ascii','hAnsi','eastAsia','cs']:fonts.set(qn('w:'+key),st.font.name)
- if name.startswith('Heading'):
-  st.paragraph_format.space_after=Pt(0);st.paragraph_format.space_before=Pt(0)
- if name=='Title':st.paragraph_format.space_after=Pt(0)
- if name=='Листинг':
-  st.paragraph_format.line_spacing=1;st.paragraph_format.space_before=Pt(0);st.paragraph_format.space_after=Pt(0);st.paragraph_format.first_line_indent=Mm(0);st.paragraph_format.alignment=WD_ALIGN_PARAGRAPH.LEFT
 
 def normalize_text(t):
  t=t.replace('\u2014','\u2013')
- return re.sub(r'(\d) (ГБ|МБ|ГГц|байта|байт|рубля|рублей|процентов|%)(?!\w)',lambda m:m[1]+'\u00a0'+m[2],t)
+ return re.sub(r'(\d) (ГБ|МБ|ГГц|байта|байт|рубль|рубля|рублей|процентов|%)(?!\w)',lambda m:m[1]+'\u00a0'+m[2],t)
 
 def p(t='',style='Основной'):
  return doc.add_paragraph(normalize_text(t),style)
@@ -80,12 +104,12 @@ def blank(keep=False):
 def suppress_numbering(p):
  n=OxmlElement('w:numPr');i=OxmlElement('w:numId');i.set(qn('w:val'),'0');n.append(i);p._p.get_or_add_pPr().append(n)
 def heading(t,level=1):
- if level==2 and doc.paragraphs[-1].text.strip():blank(True)
- q=p(t,'Heading '+str(level));suppress_numbering(q);q.paragraph_format.first_line_indent=Mm(12.5);q.paragraph_format.keep_with_next=True;blank(True);return q
+ # Spacing is inherited from the supplied heading style.
+ q=p(t,'Heading '+str(level));suppress_numbering(q);q.paragraph_format.first_line_indent=Mm(12.5);q.paragraph_format.keep_with_next=True;return q
 def title(t):
- q=p(t,'Title');q.paragraph_format.keep_with_next=True;q.paragraph_format.first_line_indent=Mm(0);blank(True);return q
+ q=p(t,'Заголовок Содержание' if t=='СОДЕРЖАНИЕ' else 'Title');q.paragraph_format.keep_with_next=True;q.paragraph_format.first_line_indent=Mm(0);blank(True);return q
 def picture(name,caption,width):
- q=p();q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.line_spacing=1;q.paragraph_format.keep_with_next=True
+ q=p(style='Рисунок');q.paragraph_format.keep_with_next=True
  shape=q.add_run().add_picture(str(ROOT/'docs/images'/name),width=Mm(max(160,float(width))))
  # Trim only unused white canvas in diagrams, retaining the physical text size.
  trims={'architecture.png':(120,110),'database.png':(90,230)}
@@ -109,7 +133,7 @@ def picture(name,caption,width):
   fill.insert(1,crop);shape.height=round(shape.width*h/w)
  # Grayscale is a native drawing effect; the original app and image files are unchanged.
  blip=shape._inline.xpath('.//a:blip')[0];blip.append(OxmlElement('a:grayscl'))
- q=p(caption,'Подпись рисунка');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.line_spacing=1;q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.space_before=Pt(14);q.paragraph_format.space_after=Pt(14);q.paragraph_format.keep_together=True
+ q=p(caption,'Подпись рисунка');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.line_spacing=1;q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.keep_together=True
 
 codes={
 'percent':'''public decimal Percent
@@ -193,25 +217,34 @@ finally
         return k.GetBytes(32);
     }
 }''',
-'auth':'''Ticket t;
-Require(token != null
-    && sessions.TryGetValue(token, out t),
-    "Войдите в учетную запись.");
-t = sessions[token];
-Require(t.Expires > DateTime.UtcNow,
-    "Сеанс завершён. Войдите снова.");
-
-// Далее выполняется запрос к Users по t.UserId.
-Require(r.Read() && !r.GetBoolean(3),
-    "Учетная запись недоступна.");
-var u = new UserInfo
+'auth':'''UserInfo Auth(string token, bool admin = false)
 {
-    Id = r.GetInt32(0), Login = r.GetString(1),
-    Role = r.GetString(2), Blocked = r.GetBoolean(3)
-};
-Require(!admin || u.Role == "Admin",
-    "Недостаточно прав.");
-return u;''',
+    Ticket t;
+    Require(token != null
+        && sessions.TryGetValue(token, out t),
+        "Войдите в учетную запись.");
+    t = sessions[token];
+    Require(t.Expires > DateTime.UtcNow,
+        "Сеанс завершён. Войдите снова.");
+    using (var c = Open())
+    using (var r = Cmd(c,
+        "SELECT Id,Login,Role,Blocked FROM Users " +
+        "WHERE Id=@p0", t.UserId).ExecuteReader())
+    {
+        Require(r.Read() && !r.GetBoolean(3),
+            "Учетная запись недоступна.");
+        var u = new UserInfo
+        {
+            Id = r.GetInt32(0),
+            Login = r.GetString(1),
+            Role = r.GetString(2),
+            Blocked = r.GetBoolean(3)
+        };
+        Require(!admin || u.Role == "Admin",
+            "Недостаточно прав.");
+        return u;
+    }
+}''',
 'test':'''s.SaveEntry(a.Token, new Entry
 {
     GoalId = g.Id,
@@ -244,18 +277,16 @@ comments={
 for key in codes:codes[key]=comments[key]+'\n'+codes[key]
 
 def listing(key,caption):
- q=p(caption,'Подпись элемента');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.space_before=Pt(14);q.paragraph_format.space_after=Pt(14);q.paragraph_format.keep_with_next=True
- lines=codes[key].splitlines()
- for i,line in enumerate(lines):
-  q=p(line,'Листинг');q.paragraph_format.keep_with_next=i==0 or len(lines)-3<=i<len(lines)-1;q.paragraph_format.keep_together=True
- q=p();q.paragraph_format.line_spacing=Pt(7);q.paragraph_format.space_after=Pt(0)
+ q=p(caption,'Подпись элемента');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.keep_with_next=True
+ q=p(codes[key],'Листинг');q.paragraph_format.keep_together=False
 
 tests=[
-('1. Создание финансовой цели.\nИсходное состояние: подготовлена обычная учётная запись, список целей пуст. Открыть форму новой цели. Указать название «Отпуск», категорию «Путешествия», сумму 1000,50 рубля и срок через десять дней. Сохранить цель и просмотреть её в списке.','Появляется новая цель с заданными названием, категорией, суммой и сроком. Начальные накопления равны нулю; цель принадлежит текущему пользователю.','Цель «Отпуск» сохранена. Плановая сумма равна 1000,50 рубля, накопления – 0 рублей. У другого пользователя эта цель не отображается.'),
-('2. Взнос и расчёт прогресса.\nИсходное состояние: у цели плановая сумма 1000,50 рубля, взносов нет. Выбрать цель, открыть журнал накоплений. Добавить взнос 500,25 рубля на текущую дату с комментарием «Первый». Сохранить запись и просмотреть обновлённые показатели цели.','В журнале сохраняется взнос с указанной суммой и датой. Накопления составляют 500,25 рубля. Прогресс рассчитывается как 500,25 / 1000,50 × 100 = 50 %.','Взнос сохранён. Сервер вернул накопления 500,25 рубля и прогресс 50 %. Расчёт с десятичными суммами соответствует ожидаемому результату.'),
-('3. Отклонение неверной суммы.\nИсходное состояние: существует цель и открыт её журнал. Ввести новый взнос с суммой минус 1 рубль и текущей датой. Попытаться сохранить запись. Проверить, принял ли сервер недопустимую сумму.','Сервер отклоняет отрицательную сумму и возвращает сообщение об ошибке. Недопустимый взнос не сохраняется.','Операция завершилась отказом с FaultException. Отрицательный взнос не принят сервером.'),
-('4. Защита чужой цели.\nИсходное состояние: подготовлены две обычные учётные записи, цель создана первым пользователем. Вызвать метод удаления цели, передав её идентификатор и версию, но токен второго пользователя. Проверить реакцию серверной службы на обращение к чужому объекту.','Сервер определяет владельца цели и отклоняет удаление от имени другого пользователя. Изменение чужой записи не допускается независимо от переданного идентификатора.','Получен отказ в доступе. Проверка Cross-user goal delete подтвердила, что второй пользователь не может удалить цель первого.'),
-('5. Удаление цели со взносами.\nИсходное состояние: у пользователя существует цель, в её журнале есть взнос. Получить актуальную версию цели. Выбрать удаление и подтвердить действие. После выполнения операции просмотреть список целей; проверить удаление связанных записей из таблицы Entries.','Цель исчезает из списка. Связанные с ней взносы удаляются каскадно. В базе не остаются записи журнала, ссылающиеся на удалённую цель.','Цель удалена, список целей пользователя пуст. Связанные взносы удалены ограничением внешнего ключа с ON DELETE CASCADE.')]
+('1. Создание цели.\nИсходное состояние: подготовлена обычная учётная запись, список целей пуст.\n1) Нажать «Новая цель».\n2) Ввести «Отпуск» в поле названия.\n3) Указать категорию «Путешествия».\n4) Ввести сумму 1000,50 рубля.\n5) Выбрать срок через десять дней.\n6) Нажать кнопку сохранения.\n7) Найти созданную цель в списке и проверить её значения.', 'Цель «Отпуск» появляется в списке текущего пользователя. Категория, сумма и срок совпадают с введёнными. Начальные накопления равны 0 рублей, прогресс – 0 %.','Соответствует ожидаемому'),
+('2. Взнос и прогресс.\nИсходное состояние: цель на 1000,50 рубля без взносов.\n1) Выделить цель в списке.\n2) Нажать «Накопления».\n3) Ввести сумму 500,25 рубля.\n4) Выбрать текущую дату.\n5) Ввести комментарий «Первый».\n6) Сохранить взнос.\n7) Проверить запись в журнале.\n8) Вернуться к списку целей и проверить сумму и процент.', 'В журнале появляется взнос 500,25 рубля с выбранной датой и комментарием. Накопления цели равны 500,25 рубля; прогресс составляет 50 %.','Соответствует ожидаемому'),
+('3. Неверная сумма.\nИсходное состояние: существует цель, открыт журнал накоплений.\n1) Запомнить текущую сумму накоплений.\n2) Ввести сумму нового взноса минус 1 рубль.\n3) Выбрать текущую дату.\n4) Нажать кнопку сохранения.\n5) Прочитать сообщение об ошибке.\n6) Проверить журнал и сумму цели.', 'Сохранение отрицательного взноса отклоняется. Отображается сообщение об ошибке; новая запись не появляется, сумма накоплений не изменяется.','Соответствует ожидаемому'),
+('4. Защита чужой цели.\nИсходное состояние: подготовлены записи двух пользователей; цель принадлежит первому.\n1) Получить идентификатор и актуальную версию цели первого пользователя.\n2) Подготовить токен второго пользователя.\n3) Вызвать DeleteGoal с этим токеном и параметрами чужой цели.\n4) Проверить ответ службы.\n5) От имени владельца запросить список целей.','Служба отклоняет удаление с сообщением о недопустимом доступе. Цель остаётся у первого пользователя. Токен второго пользователя не предоставляет права на чужие записи.','Соответствует ожидаемому'),
+('5. Каскадное удаление.\nИсходное состояние: у пользователя есть цель и хотя бы один взнос.\n1) Выделить цель в списке.\n2) Открыть журнал и убедиться в наличии взноса.\n3) Закрыть журнал.\n4) Нажать «Удалить».\n5) Подтвердить удаление.\n6) Проверить список целей.\n7) Проверить отсутствие связанных строк в таблице Entries.','Цель исчезает из списка. Все взносы этой цели удаляются каскадно. В таблице Entries отсутствуют строки с идентификатором удалённой цели.','Соответствует ожидаемому')]
+
 def test_table():
  for chunk,limit in [(0,3),(3,5)]:
   cap='Таблица 1 – Набор функциональных тестов приложения' if chunk==0 else 'Продолжение таблицы 1'
@@ -264,8 +295,8 @@ def test_table():
    run=q.add_run('Таблица');spacing=OxmlElement('w:spacing');spacing.set(qn('w:val'),'40');run._r.get_or_add_rPr().append(spacing);q.add_run(cap[len('Таблица'):])
   else:q.add_run(cap)
   if chunk:q.paragraph_format.page_break_before=True
-  t=doc.add_table(rows=1,cols=3);t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
-  for col,width in zip(t.columns,[67,55,43]):col.width=Mm(width)
+  t=doc.add_table(rows=1,cols=3);t.style='Table Grid';t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
+  for col,width in zip(t.columns,[78,49,38]):col.width=Mm(width)
   for c,v in zip(t.rows[0].cells,['Действие','Ожидаемый результат','Полученный результат']):c.text=v
   for row in tests[chunk:limit]:
    for c,v in zip(t.add_row().cells,row):c.text=normalize_text(v)
@@ -273,12 +304,12 @@ def test_table():
    row.height=Mm(8);row.height_rule=WD_ROW_HEIGHT_RULE.AT_LEAST
    if i==0:row._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
    row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
-   for c,width in zip(row.cells,[67,55,43]):
+   for c,width in zip(row.cells,[78,49,38]):
     c.width=Mm(width);c.vertical_alignment=WD_CELL_VERTICAL_ALIGNMENT.CENTER
     for q in c.paragraphs:
      q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.space_before=Pt(4);q.paragraph_format.space_after=Pt(4);q.paragraph_format.line_spacing=1
      q.alignment=WD_ALIGN_PARAGRAPH.CENTER if i==0 else WD_ALIGN_PARAGRAPH.LEFT
-     for r in q.runs:r.font.name='Times New Roman';r.font.size=Pt(14);r.font.bold=i==0
+     for r in q.runs:r.font.name='Times New Roman';r.font.size=Pt(12);r.font.bold=i==0
   borders=OxmlElement('w:tblBorders')
   for side in ['top','left','bottom','right','insideH','insideV']:
    edge=OxmlElement('w:'+side);edge.set(qn('w:val'),'single');edge.set(qn('w:sz'),'4');edge.set(qn('w:color'),'000000');borders.append(edge)
@@ -292,7 +323,7 @@ tocfile=ROOT/'docs/Содержание.json'
 if tocfile.exists():items=json.loads(tocfile.read_text(encoding='utf-8'))
 title('СОДЕРЖАНИЕ')
 for text,page in items:
- q=p();q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.line_spacing=1.5;q.paragraph_format.space_after=Pt(0);q.alignment=WD_ALIGN_PARAGRAPH.LEFT
+ q=p(style='toc 2' if re.match(r'^\d\.\d',text) else 'toc 1');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.line_spacing=1.5;q.paragraph_format.space_after=Pt(0);q.alignment=WD_ALIGN_PARAGRAPH.LEFT
  q.paragraph_format.tab_stops.add_tab_stop(Mm(165),WD_TAB_ALIGNMENT.RIGHT,WD_TAB_LEADER.DOTS)
  q.paragraph_format.left_indent=Mm(17.5 if re.match(r'^\d\.\d',text) else 12.5)
  q.add_run(text.capitalize() if text.isupper() else text);q.add_run('\t'+str(page))
