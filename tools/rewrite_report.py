@@ -86,6 +86,11 @@ for el in list(sec._sectPr):
  if el.tag in [qn('w:headerReference'),qn('w:footerReference')]:sec._sectPr.remove(el)
 sec.different_first_page_header_footer=True
 doc.settings.odd_and_even_pages_header_footer=False
+# Manual bibliographic line breaks must not stretch short metadata across the page.
+compat=doc.settings.element.find(qn('w:compat'))
+if compat is None:
+ compat=OxmlElement('w:compat');doc.settings.element.append(compat)
+if compat.find(qn('w:doNotExpandShiftReturn')) is None:compat.append(OxmlElement('w:doNotExpandShiftReturn'))
 q=sec.footer.paragraphs[0];q.alignment=WD_ALIGN_PARAGRAPH.CENTER
 field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');q._p.append(field)
 doc.core_properties.author='Сивков Александр Кириллович'
@@ -245,6 +250,15 @@ finally
         return u;
     }
 }''',
+'delete':'''public void DeleteGoal(string token, int id, long version)
+{
+    var u = Auth(token);
+    using (var c = Open()) Require(Cmd(c,
+        "DELETE Goals WHERE Id=@p0 AND UserId=@p1 " +
+        "AND Version=@p2", id, u.Id, version)
+        .ExecuteNonQuery() == 1,
+        "Цель изменена или недоступна. Обновите список.");
+}''',
 'test':'''s.SaveEntry(a.Token, new Entry
 {
     GoalId = g.Id,
@@ -271,6 +285,7 @@ comments={
  'login':'// Чтение полей перед фоновым вызовом службы',
  'hash':'// Производный ключ с индивидуальной солью',
  'auth':'// Проверка токена и действующей учётной записи',
+ 'delete':'// Удаление только собственной и актуальной записи',
  'test':'// Проверка точности суммы и конфликта версии',
  'setup':'REM Команды выполняются из каталога проекта'
 }
@@ -347,6 +362,15 @@ for line in source.splitlines():
 flush()
 title('СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ')
 refs=json.loads((ROOT/'docs/Источники.json').read_text(encoding='utf-8'))['references']
-for i,ref in enumerate(refs,1):p(f'{i}. {ref}')
+for i,ref in enumerate(refs,1):
+ # Keep bibliographic initials and page units together; put long URLs on a new line.
+ ref=re.sub(r'([А-ЯЁ]\.) ([А-ЯЁ]\.)',lambda m:m[1]+'\u00a0'+m[2],ref)
+ ref=re.sub(r'(\d) с\.',lambda m:m[1]+'\u00a0с.',ref)
+ ref=ref.replace('URL: ','URL:\n')
+ # Separate the last record's access metadata from its long URL.
+ if i==len(refs):
+  ref=ref.replace(' (дата обращения:','\n(дата обращения:')
+  ref=ref.replace(' – Режим доступа:','\n– Режим доступа:').replace(' – Текст :','\n– Текст :')
+ p(f'{i}. {ref}')
 doc.save(OUT)
 print('Saved',OUT)
