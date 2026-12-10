@@ -1,0 +1,44 @@
+@startuml
+top to bottom direction
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Times New Roman
+skinparam defaultFontSize 20
+skinparam dpi 200
+skinparam linetype ortho
+hide circle
+entity Users {
+  * Id : int <<PK>>
+  --
+  * Login : nvarchar(40) <<UQ>>
+  * PasswordHash : varbinary(32)
+  * Salt : varbinary(16)
+  * Role : nvarchar(20)
+  * Blocked : bit
+  * CreatedAt : datetime2
+}
+entity Goals {
+  * Id : int <<PK>>
+  --
+  * UserId : int <<FK>>
+  * Title : nvarchar(100)
+  * Category : nvarchar(40)
+  * Target : decimal(14,2)
+  * Deadline : date
+  * Version : bigint
+}
+entity Entries {
+  * Id : int <<PK>>
+  --
+  * GoalId : int <<FK>>
+  * Amount : decimal(14,2)
+  * EntryDate : date
+  * Note : nvarchar(200)
+}
+Users ||-right-o{ Goals
+Goals ||-down-o{ Entries
+legend bottom
+  PK — первичный ключ; FK — внешний ключ; UQ — уникальное значение
+  * — обязательное поле; денежные суммы должны быть положительными
+endlegend
+@enduml

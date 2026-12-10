@@ -114,8 +114,11 @@ def heading(t,level=1):
 def title(t):
  q=p(t,'Заголовок Содержание' if t=='СОДЕРЖАНИЕ' else 'Title');q.paragraph_format.keep_with_next=True;q.paragraph_format.first_line_indent=Mm(0);blank(True);return q
 def picture(name,caption,width):
+ # Keep each figure with the complete paragraph introducing it.
+ if doc.paragraphs and doc.paragraphs[-1].text.strip():doc.paragraphs[-1].paragraph_format.keep_with_next=True
  q=p(style='Рисунок');q.paragraph_format.keep_with_next=True
- shape=q.add_run().add_picture(str(ROOT/'docs/images'/name),width=Mm(max(160,float(width))))
+ display_width=float(width) if name in ['account.png','goal-form.png'] else max(160,float(width))
+ shape=q.add_run().add_picture(str(ROOT/'docs/images'/name),width=Mm(display_width))
  # Trim only unused white canvas in diagrams, retaining the physical text size.
  trims={'architecture.png':(120,110),'database.png':(90,230)}
  if name in trims:
@@ -124,7 +127,7 @@ def picture(name,caption,width):
   crop=OxmlElement('a:srcRect');crop.set('t',str(round(top/850*100000)));crop.set('b',str(round(bottom/850*100000)))
   fill.insert(1,crop)
   shape.height=round(shape.height*(850-top-bottom)/850)
- views={'guest.png':(800,20,450,260),'demo.png':(42,410,450,281),'admin.png':(40,350,450,340)}
+ views={}
  if name=='database-workbench.png':
   fill=shape._inline.xpath('.//pic:blipFill')[0]
   crop=OxmlElement('a:srcRect')
@@ -196,30 +199,121 @@ WHERE g.UserId = @p0''',
     </DataTemplate>
   </DataGridTemplateColumn.CellTemplate>
 </DataGridTemplateColumn>''',
-'login':'''b.IsEnabled = false;
-try
+'login':'''void Filter()
 {
-    var loginValue = login.Text;
-    var passwordValue = visiblePassword.Visibility
-        == Visibility.Visible
-        ? visiblePassword.Text : password.Password;
-    var createAccount = register.IsChecked == true;
-    session = await Call(api => createAccount
-        ? api.Register(loginValue, passwordValue)
-        : api.Login(loginValue, passwordValue));
-    d.DialogResult = true;
-}
-finally
-{
-    b.IsEnabled = true;
-}''',
-'hash':'''static byte[] Hash(string password, byte[] salt)
-{
-    using (var k = new Rfc2898DeriveBytes(
-        password, salt, 150000,
-        HashAlgorithmName.SHA256))
+    if (w == null) return;
+    IEnumerable<Goal> q = goals;
+    string text = UI<TextBox>("Search").Text.Trim();
+    q = q.Where(g => g.Title.IndexOf(text,
+        StringComparison.CurrentCultureIgnoreCase) >= 0
+        || g.Category.IndexOf(text,
+        StringComparison.CurrentCultureIgnoreCase) >= 0);
+    var category = UI<ComboBox>("Category");
+    if (category.SelectedIndex > 0)
+        q = q.Where(g => g.Category ==
+            (string)category.SelectedItem);
+    var status = UI<ComboBox>("StatusFilter");
+    if (status.SelectedIndex > 0)
     {
-        return k.GetBytes(32);
+        var selected = (ComboBoxItem)status.SelectedItem;
+        q = q.Where(g => g.Status == (string)selected.Content);
+    }
+    switch (UI<ComboBox>("Sort").SelectedIndex)
+    {
+        case 1:
+            q = q.OrderByDescending(g => g.Deadline);
+            break;
+        case 2:
+            q = q.OrderBy(g => g.Target);
+            break;
+        case 3:
+            q = q.OrderByDescending(g => g.Target);
+            break;
+        case 4:
+            q = q.OrderBy(g => g.Title);
+            break;
+        default:
+            q = q.OrderBy(g => g.Deadline);
+            break;
+    }
+    var result = q.ToList();
+    UI<DataGrid>("GoalsGrid").ItemsSource = result;
+    UI<TextBlock>("Count").Text = result.Count == 0
+        ? "Целей не найдено. Создайте цель " +
+          "или измените условия поиска."
+        : "Показано целей: " + result.Count;
+}''',
+'hash':'''public Session Register(string login, string password)
+{
+    login = Clean(login, 3, 40, "Логин").ToLowerInvariant();
+    Require(Regex.IsMatch(login, "^[a-z0-9_.-]+$"),
+        "Логин: латинские буквы, цифры, точка, " +
+        "дефис и подчёркивание.");
+    Require(password != null && password.Length >= 8
+        && password.Length <= 128,
+        "Пароль: от 8 до 128 символов.");
+    var salt = new byte[16];
+    using (var rng = RandomNumberGenerator.Create())
+        rng.GetBytes(salt);
+    using (var c = Open())
+    try
+    {
+        int id = Convert.ToInt32(Cmd(c,
+            "INSERT Users(Login,PasswordHash,Salt,Role) " +
+            "OUTPUT INSERTED.Id " +
+            "VALUES(@p0,@p1,@p2,'User')",
+            login, Hash(password, salt), salt).ExecuteScalar());
+        return Issue(new UserInfo
+        {
+            Id = id, Login = login, Role = "User"
+        });
+    }
+    catch (SqlException e)
+    {
+        if (e.Number == 2601 || e.Number == 2627)
+            throw new FaultException("Этот логин уже занят.");
+        throw;
+    }
+}
+public Session Login(string login, string password)
+{
+    login = (login ?? "").Trim().ToLowerInvariant();
+    Require(login.Length <= 40 && password != null
+        && password.Length <= 128,
+        "Неверный логин или пароль.");
+    Tuple<int, DateTime> a;
+    if (attempts.TryGetValue(login, out a))
+        Require(a.Item1 < 5
+            || a.Item2 < DateTime.UtcNow.AddMinutes(-1),
+            "Слишком много попыток. Повторите через минуту.");
+    using (var c = Open())
+    using (var r = Cmd(c,
+        "SELECT Id,Login,Role,Blocked,Salt,PasswordHash " +
+        "FROM Users WHERE Login=@p0", login).ExecuteReader())
+    {
+        bool found = r.Read();
+        bool ok = found
+            && Equal(Hash(password, (byte[])r[4]),
+                (byte[])r[5]);
+        if (!ok)
+        {
+            attempts.AddOrUpdate(login,
+                Tuple.Create(1, DateTime.UtcNow),
+                (k, v) => Tuple.Create(
+                    v.Item2 < DateTime.UtcNow.AddMinutes(-1)
+                    ? 1 : v.Item1 + 1, DateTime.UtcNow));
+            throw new FaultException(
+                "Неверный логин или пароль.");
+        }
+        Require(!r.GetBoolean(3),
+            "Учетная запись заблокирована.");
+        Tuple<int, DateTime> gone;
+        attempts.TryRemove(login, out gone);
+        return Issue(new UserInfo
+        {
+            Id = r.GetInt32(0), Login = r.GetString(1),
+            Role = r.GetString(2)
+        });
     }
 }''',
 'auth':'''UserInfo Auth(string token, bool admin = false)
@@ -282,8 +376,8 @@ comments={
  'query':'-- Сумма взносов и цели текущего владельца',
  'validate':'// Проверка обязательных полей, суммы и срока',
  'xaml':'<!-- Вывод вычисляемого прогресса цели -->',
- 'login':'// Чтение полей перед фоновым вызовом службы',
- 'hash':'// Производный ключ с индивидуальной солью',
+ 'login':'// Отбор и упорядочивание финансовых целей',
+ 'hash':'// Создание учётной записи и проверка пароля',
  'auth':'// Проверка токена и действующей учётной записи',
  'delete':'// Удаление только собственной и актуальной записи',
  'test':'// Проверка точности суммы и конфликта версии',
@@ -299,8 +393,8 @@ tests=[
 ('1. Создание цели.\nИсходное состояние: подготовлена обычная учётная запись, список целей пуст.\n1) Нажать «Новая цель».\n2) Ввести «Отпуск» в поле названия.\n3) Указать категорию «Путешествия».\n4) Ввести сумму 1000,50 рубля.\n5) Выбрать срок через десять дней.\n6) Нажать кнопку сохранения.\n7) Найти созданную цель в списке и проверить её значения.', 'Цель «Отпуск» появляется в списке текущего пользователя. Категория, сумма и срок совпадают с введёнными. Начальные накопления равны 0 рублей, прогресс – 0 %.','Соответствует ожидаемому'),
 ('2. Взнос и прогресс.\nИсходное состояние: цель на 1000,50 рубля без взносов.\n1) Выделить цель в списке.\n2) Нажать «Накопления».\n3) Ввести сумму 500,25 рубля.\n4) Выбрать текущую дату.\n5) Ввести комментарий «Первый».\n6) Сохранить взнос.\n7) Проверить запись в журнале.\n8) Вернуться к списку целей и проверить сумму и процент.', 'В журнале появляется взнос 500,25 рубля с выбранной датой и комментарием. Накопления цели равны 500,25 рубля; прогресс составляет 50 %.','Соответствует ожидаемому'),
 ('3. Неверная сумма.\nИсходное состояние: существует цель, открыт журнал накоплений.\n1) Запомнить текущую сумму накоплений.\n2) Ввести сумму нового взноса минус 1 рубль.\n3) Выбрать текущую дату.\n4) Нажать кнопку сохранения.\n5) Прочитать сообщение об ошибке.\n6) Проверить журнал и сумму цели.', 'Сохранение отрицательного взноса отклоняется. Отображается сообщение об ошибке; новая запись не появляется, сумма накоплений не изменяется.','Соответствует ожидаемому'),
-('4. Защита чужой цели.\nИсходное состояние: подготовлены записи двух пользователей; цель принадлежит первому.\n1) Получить идентификатор и актуальную версию цели первого пользователя.\n2) Подготовить токен второго пользователя.\n3) Вызвать DeleteGoal с этим токеном и параметрами чужой цели.\n4) Проверить ответ службы.\n5) От имени владельца запросить список целей.','Служба отклоняет удаление с сообщением о недопустимом доступе. Цель остаётся у первого пользователя. Токен второго пользователя не предоставляет права на чужие записи.','Соответствует ожидаемому'),
-('5. Каскадное удаление.\nИсходное состояние: у пользователя есть цель и хотя бы один взнос.\n1) Выделить цель в списке.\n2) Открыть журнал и убедиться в наличии взноса.\n3) Закрыть журнал.\n4) Нажать «Удалить».\n5) Подтвердить удаление.\n6) Проверить список целей.\n7) Проверить отсутствие связанных строк в таблице Entries.','Цель исчезает из списка. Все взносы этой цели удаляются каскадно. В таблице Entries отсутствуют строки с идентификатором удалённой цели.','Соответствует ожидаемому')]
+('4. Поиск, фильтрация и сортировка.\nИсходное состояние: гостевой режим, три демонстрационные цели.\n1) Ввести «НОУТБУК» в поле поиска.\n2) Проверить, что осталась цель «Новый ноутбук».\n3) Очистить поле поиска.\n4) Выбрать статус «Достигнута».\n5) Проверить, что отображается одна достигнутая цель.\n6) Нажать «Сбросить».\n7) Выбрать сортировку «По сумме ↓».\n8) Проверить порядок строк и нажать «Сбросить».', 'Поиск находит «Новый ноутбук» независимо от регистра. Фильтр оставляет одну достигнутую цель. После сброса видны все три цели. При сортировке по убыванию первой отображается цель на 150000 рублей.', 'Соответствует ожидаемому'),
+('5. Удаление цели.\nИсходное состояние: одна цель на 1000,50 рубля со взносом 500,25 рубля.\n1) Выделить цель в списке.\n2) Открыть журнал и проверить наличие взноса.\n3) Закрыть журнал.\n4) Нажать «Удалить».\n5) Подтвердить удаление.\n6) Убедиться, что список целей пуст.\n7) Нажать «Обновить».\n8) Проверить список и общие суммы в верхней части окна.', 'Удалённая цель не появляется после обновления. Список целей пуст. Общая сумма целей и накопления равны 0 рублей; число достигнутых целей равно 0 из 0.', 'Соответствует ожидаемому')]
 
 def test_table():
  for chunk,limit in [(0,3),(3,5)]:
@@ -308,11 +402,11 @@ def test_table():
   q=p('','Подпись элемента');q.paragraph_format.first_line_indent=Mm(0);q.paragraph_format.keep_with_next=True;q.paragraph_format.space_after=Pt(14)
   if chunk==0:
    run=q.add_run('Таблица');spacing=OxmlElement('w:spacing');spacing.set(qn('w:val'),'40');run._r.get_or_add_rPr().append(spacing);q.add_run(cap[len('Таблица'):])
-  else:q.add_run(cap)
+  else:q.add_run(cap).italic=True
   if chunk:q.paragraph_format.page_break_before=True
   t=doc.add_table(rows=1,cols=3);t.style='Table Grid';t.alignment=WD_TABLE_ALIGNMENT.CENTER;t.autofit=False
   for col,width in zip(t.columns,[78,49,38]):col.width=Mm(width)
-  for c,v in zip(t.rows[0].cells,['Действие','Ожидаемый результат','Полученный результат']):c.text=v
+  for c,v in zip(t.rows[0].cells,['Действие','Ожидаемый результат','Фактический результат']):c.text=v
   for row in tests[chunk:limit]:
    for c,v in zip(t.add_row().cells,row):c.text=normalize_text(v)
   for i,row in enumerate(t.rows):
@@ -327,8 +421,11 @@ def test_table():
      for r in q.runs:r.font.name='Times New Roman';r.font.size=Pt(12);r.font.bold=i==0
   borders=OxmlElement('w:tblBorders')
   for side in ['top','left','bottom','right','insideH','insideV']:
-   edge=OxmlElement('w:'+side);edge.set(qn('w:val'),'single');edge.set(qn('w:sz'),'4');edge.set(qn('w:color'),'000000');borders.append(edge)
+   edge=OxmlElement('w:'+side);edge.set(qn('w:val'),'nil' if side=='bottom' and chunk==0 else 'single');edge.set(qn('w:sz'),'4');edge.set(qn('w:color'),'000000');borders.append(edge)
   t._tbl.tblPr.append(borders)
+  if chunk==0:
+   for c in t.rows[-1].cells:
+    borders=OxmlElement('w:tcBorders');edge=OxmlElement('w:bottom');edge.set(qn('w:val'),'nil');borders.append(edge);c._tc.get_or_add_tcPr().append(borders)
  p()
 
 source=(ROOT/'docs/Записка-исходный-текст.md').read_text(encoding='utf-8')
@@ -354,7 +451,10 @@ for line in source.splitlines():
  if not line.strip():flush();continue
  if line.startswith('# '):flush();t=line[2:];title(t) if not t[0].isdigit() else heading(t)
  elif line.startswith('## '):flush();heading(line[3:],2)
- elif line.startswith('- '):flush();p(line[2:],'Список маркированный')
+ elif line.startswith('- '):
+  flush()
+  if doc.paragraphs and doc.paragraphs[-1].text.rstrip().endswith(':'):doc.paragraphs[-1].paragraph_format.keep_with_next=True
+  p(line[2:],'Список маркированный')
  elif line.startswith('@figure '):flush();picture(*line[8:].split('|'))
  elif line.startswith('@listing '):flush();listing(*line[9:].split('|'))
  elif line=='@tests':flush();test_table()

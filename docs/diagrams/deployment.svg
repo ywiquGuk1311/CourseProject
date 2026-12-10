@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1319" viewBox="0 0 1500 1319">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="35" y="55" width="1410" height="1229" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="35,55 53,37 1463,37 1445,55" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1445,55 1463,37 1463,1266 1445,1284" fill="none" stroke="black" stroke-width="3"/>
+<text x="750" y="98.925" font-family="Times New Roman" font-size="35" font-weight="normal" font-style="italic" text-anchor="middle" dominant-baseline="central">«device»</text>
+<text x="750" y="151.685" font-family="Times New Roman" font-size="40" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Рабочая станция Windows 11 Pro</text>
+<rect x="100" y="276.99" width="520" height="395.7" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="100,276.99 118,258.99 638,258.99 620,276.99" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="620,276.99 638,258.99 638,654.69 620,672.69" fill="none" stroke="black" stroke-width="3"/>
+<rect x="870" y="276.99" width="520" height="395.7" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="870,276.99 888,258.99 1408,258.99 1390,276.99" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1390,276.99 1408,258.99 1408,654.69 1390,672.69" fill="none" stroke="black" stroke-width="3"/>
+<text x="360" y="323.15500000000003" font-family="Times New Roman" font-size="30" font-weight="normal" font-style="italic" text-anchor="middle" dominant-baseline="central">«executionEnvironment»</text>
+<text x="360" y="373.277" font-family="Times New Roman" font-size="36" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Процесс клиента</text>
+<text x="360" y="424.718" font-family="Times New Roman" font-size="33" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">.NET Framework</text>
+<text x="1130" y="323.15500000000003" font-family="Times New Roman" font-size="30" font-weight="normal" font-style="italic" text-anchor="middle" dominant-baseline="central">«executionEnvironment»</text>
+<text x="1130" y="373.277" font-family="Times New Roman" font-size="36" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Процесс службы</text>
+<text x="1130" y="424.718" font-family="Times New Roman" font-size="33" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">.NET Framework</text>
+<rect x="145" y="488.03" width="430" height="131.9" fill="#f4f4f4" stroke="black" stroke-width="3"/>
+<polyline points="541,488.03 541,520.03 575,520.03 541,488.03" fill="none" stroke="black" stroke-width="3"/>
+<text x="360.0" y="540.79" font-family="Times New Roman" font-size="33" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">Sberegatel.exe</text>
+<text x="360.0" y="580.36" font-family="Times New Roman" font-size="32" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">WPF-клиент</text>
+<rect x="915" y="488.03" width="430" height="131.9" fill="#f4f4f4" stroke="black" stroke-width="3"/>
+<polyline points="1311,488.03 1311,520.03 1345,520.03 1311,488.03" fill="none" stroke="black" stroke-width="3"/>
+<text x="1130.0" y="540.79" font-family="Times New Roman" font-size="33" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">Sberegatel.Server.exe</text>
+<text x="1130.0" y="580.36" font-family="Times New Roman" font-size="32" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">WCF-служба</text>
+<polyline points="638,540.79 870,540.79" fill="none" stroke="black" stroke-width="3"/>
+<text x="750" y="455.05499999999995" font-family="Times New Roman" font-size="34" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">net.tcp</text>
+<text x="750" y="501.21999999999997" font-family="Times New Roman" font-size="31" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">localhost:8739</text>
+<rect x="870" y="910.1099999999999" width="520" height="329.75" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="870,910.1099999999999 888,892.1099999999999 1408,892.1099999999999 1390,910.1099999999999" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1390,910.1099999999999 1408,892.1099999999999 1408,1221.86 1390,1239.86" fill="none" stroke="black" stroke-width="3"/>
+<text x="1130" y="956.2749999999999" font-family="Times New Roman" font-size="30" font-weight="normal" font-style="italic" text-anchor="middle" dominant-baseline="central">«executionEnvironment»</text>
+<text x="1130" y="1009.0349999999999" font-family="Times New Roman" font-size="36" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">SQL Server 2022</text>
+<text x="1130" y="1055.1999999999998" font-family="Times New Roman" font-size="32" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">MSSQLSERVER</text>
+<polyline points="1130,672.69 1130,892.1099999999999" fill="none" stroke="black" stroke-width="3"/>
+<text x="810" y="758.425" font-family="Times New Roman" font-size="31" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">ADO.NET / SqlConnection</text>
+<text x="810" y="811.185" font-family="Times New Roman" font-size="31" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">аутентификация Windows</text>
+<rect x="915" y="1107.9599999999998" width="430" height="98.925" fill="#f4f4f4" stroke="black" stroke-width="3"/>
+<ellipse cx="1130.0" cy="1107.9599999999998" rx="215.0" ry="15" fill="#f4f4f4" stroke="black" stroke-width="3"/>
+<text x="1130" y="1157.4225" font-family="Times New Roman" font-size="31" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">SberegatelCourse2026</text>
+</svg>
