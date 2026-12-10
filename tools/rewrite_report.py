@@ -72,7 +72,7 @@ old=doc.tables[2];t=doc.add_table(rows=4,cols=5);t.autofit=False
 old._tbl.addprevious(t._tbl);old._tbl.getparent().remove(old._tbl)
 widths=[40,28,30,30,37]
 for col,w in zip(t.columns,widths):col.width=Mm(w)
-values=[['Студент','ИСПП-31','','','А.К. Сивков'],['','(Группа)','(Подпись)','(Дата)','(И.О. Фамилия)'],['Преподаватель','','','','Ю.С. Маломан'],['','','(Подпись)','(Дата)','(И.О. Фамилия)']]
+values=[['Студент','ИСПП-31','','08.12.2026','А.К. Сивков'],['','(Группа)','(Подпись)','(Дата)','(И.О. Фамилия)'],['Преподаватель','','','09.12.2026','Ю.С. Маломан'],['','','(Подпись)','(Дата)','(И.О. Фамилия)']]
 for i,row in enumerate(t.rows):
  for j,(c,w,text) in enumerate(zip(row.cells,widths,values[i])):
   c.width=Mm(w);q=c.paragraphs[0];q.style='Normal';q.alignment=WD_ALIGN_PARAGRAPH.CENTER;q.paragraph_format.line_spacing=1
@@ -440,7 +440,7 @@ for text,page in items:
  q.paragraph_format.left_indent=Mm(17.5 if re.match(r'^\d\.\d',text) else 12.5)
  q.add_run(text.capitalize() if text.isupper() else text);q.add_run('\t'+str(page))
 title('ПЕРЕЧЕНЬ СОКРАЩЕНИЙ И ОБОЗНАЧЕНИЙ')
-p('В настоящем техническом отчёте применяются следующие сокращения и обозначения:')
+p('В курсовом проекте применяются следующие сокращения и обозначения:')
 for text in ['БД – база данных','ОС – операционная система','ПО – программное обеспечение','СУБД – система управления базами данных','ADO.NET – набор средств .NET для работы с данными','CSV – текстовый формат представления табличных данных','EXE – исполняемый файл Windows','PBKDF2 – функция формирования ключа на основе пароля','SQL – язык структурированных запросов','WCF – технология взаимодействия программных служб','WPF – технология создания оконного интерфейса','XAML – язык описания интерфейса приложения']:
  if text.startswith('ADO.NET'):blank()
  p(text)
