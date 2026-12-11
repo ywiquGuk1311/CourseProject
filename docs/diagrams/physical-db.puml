@@ -8,37 +8,33 @@ skinparam dpi 200
 skinparam linetype ortho
 hide circle
 entity Users {
-  * Id : int <<PK>>
+  Id : int NOT NULL <<PK>>
   --
-  * Login : nvarchar(40) <<UQ>>
-  * PasswordHash : varbinary(32)
-  * Salt : varbinary(16)
-  * Role : nvarchar(20)
-  * Blocked : bit
-  * CreatedAt : datetime2
+  Login : nvarchar(40) NOT NULL <<UQ>>
+  PasswordHash : varbinary(32) NOT NULL
+  Salt : varbinary(16) NOT NULL
+  Role : nvarchar(20) NOT NULL
+  Blocked : bit NOT NULL
+  CreatedAt : datetime2 NOT NULL
 }
 entity Goals {
-  * Id : int <<PK>>
+  Id : int NOT NULL <<PK>>
   --
-  * UserId : int <<FK>>
-  * Title : nvarchar(100)
-  * Category : nvarchar(40)
-  * Target : decimal(14,2)
-  * Deadline : date
-  * Version : bigint
+  UserId : int NOT NULL <<FK>>
+  Title : nvarchar(100) NOT NULL
+  Category : nvarchar(40) NOT NULL
+  Target : decimal(14,2) NOT NULL
+  Deadline : date NOT NULL
+  Version : bigint NOT NULL
 }
 entity Entries {
-  * Id : int <<PK>>
+  Id : int NOT NULL <<PK>>
   --
-  * GoalId : int <<FK>>
-  * Amount : decimal(14,2)
-  * EntryDate : date
-  * Note : nvarchar(200)
+  GoalId : int NOT NULL <<FK>>
+  Amount : decimal(14,2) NOT NULL
+  EntryDate : date NOT NULL
+  Note : nvarchar(200) NOT NULL
 }
-Users ||-right-o{ Goals
-Goals ||-down-o{ Entries
-legend bottom
-  PK — первичный ключ; FK — внешний ключ; UQ — уникальное значение
-  * — обязательное поле; денежные суммы должны быть положительными
-endlegend
+Users ||.right.o{ Goals
+Goals ||.down.o{ Entries
 @enduml

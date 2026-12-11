@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1350" viewBox="0 0 1500 1350">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="35" y="45" width="650" height="610" fill="white" stroke="black" stroke-width="3"/>
+<text x="360.0" y="83" font-family="Times New Roman" font-size="40" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Users</text>
+<polyline points="35,123 685,123" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="107,123 107,655" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="161" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="396.0" y="145" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Id</text>
+<text x="396.0" y="176" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">int NOT NULL</text>
+<polyline points="35,199 685,199" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="237" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">UQ</text>
+<text x="396.0" y="221" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Login</text>
+<text x="396.0" y="252" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">nvarchar(40) NOT NULL</text>
+<polyline points="35,275 685,275" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="313" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="396.0" y="297" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">PasswordHash</text>
+<text x="396.0" y="328" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">varbinary(32) NOT NULL</text>
+<polyline points="35,351 685,351" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="389" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="396.0" y="373" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Salt</text>
+<text x="396.0" y="404" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">varbinary(16) NOT NULL</text>
+<polyline points="35,427 685,427" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="465" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="396.0" y="449" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Role</text>
+<text x="396.0" y="480" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">nvarchar(20) NOT NULL</text>
+<polyline points="35,503 685,503" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="541" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="396.0" y="525" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Blocked</text>
+<text x="396.0" y="556" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">bit NOT NULL</text>
+<polyline points="35,579 685,579" fill="none" stroke="black" stroke-width="3"/>
+<text x="71" y="617" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="396.0" y="601" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">CreatedAt</text>
+<text x="396.0" y="632" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">datetime2 NOT NULL</text>
+<rect x="815" y="45" width="650" height="610" fill="white" stroke="black" stroke-width="3"/>
+<text x="1140.0" y="83" font-family="Times New Roman" font-size="40" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Goals</text>
+<polyline points="815,123 1465,123" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="887,123 887,655" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="161" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="1176.0" y="145" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Id</text>
+<text x="1176.0" y="176" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">int NOT NULL</text>
+<polyline points="815,199 1465,199" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="237" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="1176.0" y="221" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">UserId</text>
+<text x="1176.0" y="252" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">int NOT NULL</text>
+<polyline points="815,275 1465,275" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="313" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="297" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Title</text>
+<text x="1176.0" y="328" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">nvarchar(100) NOT NULL</text>
+<polyline points="815,351 1465,351" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="389" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="373" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Category</text>
+<text x="1176.0" y="404" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">nvarchar(40) NOT NULL</text>
+<polyline points="815,427 1465,427" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="465" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="449" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Target</text>
+<text x="1176.0" y="480" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">decimal(14,2) NOT NULL</text>
+<polyline points="815,503 1465,503" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="541" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="525" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Deadline</text>
+<text x="1176.0" y="556" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">date NOT NULL</text>
+<polyline points="815,579 1465,579" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="617" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="601" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Version</text>
+<text x="1176.0" y="632" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">bigint NOT NULL</text>
+<rect x="815" y="850" width="650" height="458" fill="white" stroke="black" stroke-width="3"/>
+<text x="1140.0" y="888" font-family="Times New Roman" font-size="40" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Entries</text>
+<polyline points="815,928 1465,928" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="887,928 887,1308" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="966" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">PK</text>
+<text x="1176.0" y="950" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Id</text>
+<text x="1176.0" y="981" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">int NOT NULL</text>
+<polyline points="815,1004 1465,1004" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="1042" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">FK</text>
+<text x="1176.0" y="1026" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">GoalId</text>
+<text x="1176.0" y="1057" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">int NOT NULL</text>
+<polyline points="815,1080 1465,1080" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="1118" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="1102" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Amount</text>
+<text x="1176.0" y="1133" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">decimal(14,2) NOT NULL</text>
+<polyline points="815,1156 1465,1156" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="1194" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="1178" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">EntryDate</text>
+<text x="1176.0" y="1209" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">date NOT NULL</text>
+<polyline points="815,1232 1465,1232" fill="none" stroke="black" stroke-width="3"/>
+<text x="851" y="1270" font-family="Times New Roman" font-size="26" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central"></text>
+<text x="1176.0" y="1254" font-family="Times New Roman" font-size="29" font-weight="bold" font-style="normal" text-anchor="middle" dominant-baseline="central">Note</text>
+<text x="1176.0" y="1285" font-family="Times New Roman" font-size="28" font-weight="normal" font-style="normal" text-anchor="middle" dominant-baseline="central">nvarchar(200) NOT NULL</text>
+<polyline points="685,160 750,160 750,240 815,240" fill="none" stroke="black" stroke-width="3" stroke-dasharray="8 7"/>
+<polyline points="700,145 700,175" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="710,145 710,175" fill="none" stroke="black" stroke-width="3"/>
+<circle cx="775" cy="240" r="10" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="790,240 815,224" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="790,240 815,256" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1140,655 1140,850" fill="none" stroke="black" stroke-width="3" stroke-dasharray="8 7"/>
+<polyline points="1125,675 1155,675" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1125,685 1155,685" fill="none" stroke="black" stroke-width="3"/>
+<circle cx="1140" cy="805" r="10" fill="white" stroke="black" stroke-width="3"/>
+<polyline points="1140,825 1123,850" fill="none" stroke="black" stroke-width="3"/>
+<polyline points="1140,825 1157,850" fill="none" stroke="black" stroke-width="3"/>
+</svg>
